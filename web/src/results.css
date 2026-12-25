@@ -1,7 +1,9 @@
 .pps-results {
-  --plot-orange: var(--peach);
-  --plot-grid: #2a2930;
-  --plot-axis: #565560;
+  --plot-curve: var(--blue);
+  --plot-node: var(--accent);
+  --plot-query: var(--rose);
+  --plot-grid: #1c202b;
+  --plot-axis: #59617a;
   --result-tint: var(--raised);
   --math-type: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
   display: grid;
@@ -118,9 +120,9 @@
   gap: 8px;
 }
 .pps-legend b { display: block; }
-.pps-legend .line { width: 20px; height: 3px; background: var(--accent); border-radius: 2px; }
-.pps-legend .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); }
-.pps-legend .diamond { width: 9px; height: 9px; background: var(--plot-orange); transform: rotate(45deg); }
+.pps-legend .line { width: 20px; height: 2px; background: var(--plot-curve); border-radius: 2px; }
+.pps-legend .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--plot-node); }
+.pps-legend .diamond { width: 9px; height: 9px; background: var(--plot-query); transform: rotate(45deg); }
 .pps-graph {
   display: block;
   width: 100%;
@@ -137,18 +139,24 @@
 .pps-grid line { stroke: var(--plot-grid); stroke-width: 1; shape-rendering: crispEdges; }
 .pps-grid .is-axis { stroke: var(--plot-axis); }
 .pps-grid text { fill: var(--muted); }
-.pps-sample {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-  fill: white;
+.pps-sample { stroke: var(--plot-node); stroke-width: 2; fill: var(--black); }
+.pps-sample[data-dim=true] { stroke: var(--plot-axis); stroke-width: 1.5; }
+.pps-curve {
+  fill: none;
+  stroke: var(--plot-curve);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
-.pps-sample[data-dim=true] { stroke: var(--plot-axis); }
-.pps-curve { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; }
-.pps-guide { stroke: var(--plot-orange); stroke-width: 1.4; stroke-dasharray: 4 4; }
-.pps-marker { fill: var(--plot-orange); }
-.pps-pin rect { fill: #ae380b; }
-.pps-preview rect { fill: #464452; }
-.pps-pin text, .pps-preview text { fill: white; font-size: 12px; font-weight: 500; }
+.pps-guide { stroke: var(--plot-query); stroke-width: 1.4; stroke-dasharray: 4 4; }
+.pps-marker { fill: var(--plot-query); }
+.pps-marker path { stroke: var(--black); stroke-width: 2; }
+.pps-cursor { stroke: var(--cyan); stroke-width: 2.5; fill: var(--black); }
+.pps-pin rect { fill: var(--plot-query); }
+.pps-pin text { fill: var(--black); }
+.pps-preview rect { fill: var(--table-head); stroke: var(--cyan); }
+.pps-preview text { fill: var(--cyan); }
+.pps-pin text, .pps-preview text { font-size: 12px; font-weight: 600; }
 .pps-plot-modal {
   position: fixed;
   inset: 0;
@@ -164,41 +172,47 @@
 .pps-plot-modal::backdrop { background: #1621335c; }
 .pps-plot-modal .pps-graph { height: 70vh; }
 
+.pps-table-wrap, .key-note {
+  --mark-fill: color-mix(in srgb, var(--rose) 16%, var(--black));
+  --mark-line: color-mix(in srgb, var(--rose) 72%, var(--black));
+}
 .pps-table-wrap {
+  background: var(--black);
+  margin-top: 16px;
   width: fit-content;
   max-width: 100%;
   overflow: auto;
   max-height: min(390px, 47vh);
   border-radius: var(--radius);
-  border: 1px solid var(--line);
+  border: 1px solid var(--table-rule);
   scrollbar-width: thin;
 }
 .pps-table-wrap table {
   width: auto;
   border-spacing: 0;
   border-collapse: separate;
-  font-size: 13px;
+  font-family: var(--mono);
   text-align: center;
   white-space: nowrap;
 }
 .pps-table-wrap th, .pps-table-wrap td {
   padding: 5px 12px;
   min-width: 8ch;
-  line-height: 1.45;
+  line-height: 1.55;
 }
 .pps-table-wrap th {
   position: sticky;
   top: 0;
   z-index: 1;
-  font-weight: 500;
-  color: var(--ink);
-  background: var(--result-tint);
+  font-weight: 550;
+  color: var(--blue);
+  background: var(--table-head);
+  border-bottom: 1px solid var(--table-rule);
   text-align: center;
 }
 .pps-table-wrap td {
-  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  border-top: 1px solid var(--line);
+  background: var(--row-fill, var(--black));
 }
 .pps-table-wrap td[style]::before,
 .pps-table-wrap td[style]::after {
@@ -207,15 +221,46 @@
 }
 .pps-table-wrap td[style]::before { width: var(--digit-before); }
 .pps-table-wrap td[style]::after { width: var(--digit-after); }
-.pps-table-wrap tr:hover td { background: var(--result-tint); }
+.pps-table-wrap tr + tr td { border-top: 1px solid var(--table-rule); }
+.pps-table-wrap tr > :nth-child(n + 3) { border-left: 1px solid #b6c6ff10; }
+.pps-table-wrap tr:nth-child(even) { --row-fill: var(--table-stripe); }
+.pps-table-wrap tr:hover { --row-fill: var(--table-hover); }
 .pps-table-wrap td:empty { background: var(--black); }
 .pps-table-wrap :is(td, th):first-child {
   position: sticky;
   left: 0;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--table-rule);
 }
-.pps-table-wrap td:first-child { color: var(--muted); background: var(--panel-bg); }
 .pps-table-wrap th:first-child { z-index: 2; }
+.pps-table-wrap td:first-child {
+  color: var(--accent);
+  background: var(--table-index);
+  font-weight: 530;
+}
+.pps-table-wrap td[data-marked] {
+  background: var(--mark-fill);
+  color: var(--rose);
+  font-weight: 650;
+  box-shadow: inset 0 -2px var(--mark-line);
+}
+.key-note {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-family: var(--sans);
+  line-height: 1.5;
+}
+.key-note::before {
+  content: "";
+  width: 13px;
+  height: 10px;
+  background: var(--mark-fill);
+  border-bottom: 2px solid var(--mark-line);
+  flex: none;
+  border-radius: 2px;
+}
 .pps-detail-empty { color: var(--muted); font-size: 14px; padding: 24px 0; }
 
 @container (max-width: 485px) {

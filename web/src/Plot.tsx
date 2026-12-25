@@ -212,7 +212,7 @@ function Graph({ result, request, onQuery }: PlotProps) {
           y2={height - 28}
           x1={x.px(start)}
           x2={x.px(end)}
-          stroke="var(--accent)"
+          stroke="var(--plot-curve)"
           strokeOpacity={i % 2 ? 0.36 : 0.8}
           strokeWidth="3"
         />
@@ -249,12 +249,12 @@ function Graph({ result, request, onQuery }: PlotProps) {
       {[...roots, ...(query ? [query] : [])].map((p, i) => (
         <g key={i} transform={`translate(${pos(p)})`} className="pps-marker">
           <circle r="12" opacity=".13" />
-          <path d="M 0 -8 L 8 0 L 0 8 L -8 0 Z" stroke="white" strokeWidth="2" />
+          <path d="M 0 -8 L 8 0 L 0 8 L -8 0 Z" />
         </g>
       ))}
       {hovered && (
         <g transform={`translate(${pos(hovered)})`}>
-          <circle r="5" stroke="white" strokeWidth="2" fill="var(--ink)" />
+          <circle r="5" className="pps-cursor" />
         </g>
       )}
       {focus && (

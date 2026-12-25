@@ -8,7 +8,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 option(PPS_ENGINE_ONLY "Build only the typed C++ engine and its tests" OFF)
 option(PPS_DESKTOP "Build the Saucer WebView with embedded frontend" ON)
 
-find_package(Eigen3 3.4 REQUIRED NO_MODULE)
+include(cmake/Dependencies.cmake)
 include(CTest)
 add_subdirectory(core)
 if(NOT PPS_ENGINE_ONLY)
@@ -24,16 +24,6 @@ if(BUILD_TESTING)
 endif()
 
 if(PPS_DESKTOP AND NOT PPS_ENGINE_ONLY)
-    include(FetchContent)
-    set(saucer_sha256
-        d0f1bd3bdbbc37c2e15917c92a100400443eefec730564585d90e24fd632a03c
-    )
-    FetchContent_Declare(saucer
-        URL https://codeload.github.com/saucer/saucer/tar.gz/refs/tags/v8.0.5
-        URL_HASH "SHA256=${saucer_sha256}"
-        EXCLUDE_FROM_ALL
-    )
-    FetchContent_MakeAvailable(saucer)
     find_program(NPM_EXECUTABLE NAMES npm npm.cmd REQUIRED)
     find_program(NODE_EXECUTABLE node REQUIRED)
     set(web_dir "${CMAKE_CURRENT_SOURCE_DIR}/web")

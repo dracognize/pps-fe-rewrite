@@ -16,6 +16,9 @@
 :root {
  --black:#000;--panel-bg:#0a0a0a;--raised:#1a1a1a;--selection:#2b2b2b;
  --cyan:#ceffff;--rose:#ff91a6;--blue:#b6c6ff;--peach:#ffcab3;--green:#e2ffcc;--magenta:#f9bef0;
+ --table-head:color-mix(in srgb,var(--blue) 10%,var(--black));
+ --table-rule:color-mix(in srgb,var(--blue) 13%,var(--black));
+ --table-stripe:#0a0b0e;--table-hover:#1c202b;--table-index:#14130e;
  --radius:6px;--overlay-radius:10px;color-scheme:dark;background:var(--black);--accent:#fff5c2;--ink:#dfdfdf;--muted:#ababab;--line:#ffffff21;--mono:'Monaspace Neon','Geist Variable',monospace;--sans:'Geist Variable',sans-serif;font:13px var(--mono);color:var(--ink)}
 *{border-color:var(--line);scrollbar-width:thin}
 button:not(:disabled){cursor:pointer}

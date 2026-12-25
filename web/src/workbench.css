@@ -61,16 +61,6 @@
 .pps-table-wrap[data-more=true] {mask-image:linear-gradient(to left,transparent,#000 28px)}
 .derivation[hidden]+.pps-overview {border-top:0;padding-top:0}
 .pps-equation {white-space:normal;overflow-wrap:anywhere}
-.pps-table-wrap {background:var(--black);margin-top:16px}
-.pps-table-wrap th {background:var(--raised);color:var(--cyan);font-family:var(--mono);font-weight:550}
-.pps-table-wrap td:first-child {background:var(--panel-bg);color:var(--accent);font-weight:530}
-.pps-table-wrap tbody tr td[data-marked] {
-  background:linear-gradient(105deg,#ff91a621,#ff91a621),var(--panel-bg);
-  color:var(--rose);font-weight:650;box-shadow:inset 0 -2px #ff91a68c
-}
-.key-note {color:var(--muted);display:flex;align-items:center;gap:8px;margin-top:10px;font:13px var(--sans);line-height:1.5}
-.key-note:before {content:"";width:13px;height:10px;background:#ff91a62e;border-bottom:2px solid var(--rose);flex:none;border-radius:2px}
-
 /* Only the input column is removed from the grid. Keeping the elements alive
    preserves edits, the current plot, and the input table's scroll position. */
 main {--reveal:1;display:flex;min-height:0;background:var(--black)}
@@ -163,13 +153,6 @@ main {--reveal:1;display:flex;min-height:0;background:var(--black)}
   .result-pane {padding-inline:12px}
 }
 
-.pps-table-wrap tbody tr:nth-child(even) td:not(:empty,:first-child,[data-marked]) {background:var(--panel-bg)}
-.pps-table-wrap tbody tr:hover td:not([data-marked]) {background:var(--selection)}
-.pps-table-wrap tr > * + * {border-left:1px solid #ffffff0e}
-.pps-table-wrap td {line-height:1.55}
-.pps-table-wrap th {border-bottom:1px solid #ffffff14}
-.pps-table-wrap tbody tr:first-child td {border-top:none}
-.pps-table-wrap td:empty {background:var(--black)}
 /* Motion drives a single reversible timeline for the panel and reader.
    Interpolate absolute sizes so nested MathML and cell padding scale once. */
 .pps-results {--grow:calc(1 - var(--reveal))}

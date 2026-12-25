@@ -12,7 +12,7 @@ run = "npm ci --prefix web"
 [tasks.configure]
 description = "Cấu hình CMake cho desktop và liên kết compile_commands.json"
 depends = ["check:cmake", "check:ninja", "check:desktop", "check:web"]
-sources = ["CMakeLists.txt", "core/CMakeLists.txt", "tests/CMakeLists.txt"]
+sources = ["CMakeLists.txt", "cmake/Dependencies.cmake", "core/CMakeLists.txt", "tests/CMakeLists.txt"]
 outputs = ["build/build.ninja", "build/compile_commands.json", "compile_commands.json"]
 run = '''
 set -eu
@@ -137,15 +137,8 @@ cmake --version | awk -F '[ .]' '
 '''
 
 [tasks."check:toolchain"]
-description = "Kiểm tra C++23, Ninja, CMake, Eigen và nlohmann_json"
+description = "Kiểm tra C++23, Ninja và CMake"
 depends = ["check:gcc", "check:ninja", "check:cmake"]
-run = '''
-set -eu
-probe=$(mktemp -d)
-trap 'rm -rf -- "$probe"' EXIT
-cmake -S . -B "$probe" -G Ninja -DCMAKE_CXX_COMPILER=g++ \
-  -DPPS_DESKTOP=OFF -DBUILD_TESTING=OFF
-'''
 
 [tasks."check:desktop"]
 description = "Kiểm tra các thư viện Linux của Saucer qua pkg-config"

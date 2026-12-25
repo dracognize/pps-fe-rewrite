@@ -28,7 +28,6 @@ if(PPS_ENGINE_ONLY)
     return()
 endif()
 
-find_package(nlohmann_json 3.11 REQUIRED)
 # Keep pps_core and pps::solve(json) compatible with existing callers.
 add_library(pps_core STATIC
     adapters/json/solver.cpp

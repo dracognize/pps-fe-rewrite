@@ -31,7 +31,7 @@
 .pps-inputs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pps-inputs button svg { width: 14px; height: 14px; stroke-width: 1.8; }
 .point-sheet {
-  border: 1px solid var(--line);
+  border: 1px solid var(--table-rule);
   border-radius: var(--radius);
   background: var(--black);
   overflow: hidden;
@@ -42,7 +42,7 @@
 .point-window th {
   font: 500 12px/1 var(--mono);
   color: var(--muted);
-  background: var(--raised);
+  background: var(--table-head);
 }
 .point-window thead th {
   position: sticky;
@@ -51,13 +51,13 @@
   text-align: right;
   padding-right: 14px;
   font-size: 13px;
-  color: var(--cyan);
+  color: var(--blue);
   height: 32px;
 }
 .point-window th.point-index { width: 36px; text-align: center; padding: 0; color: var(--accent); }
-.point-window tbody th { font-size: 11px; background: var(--panel-bg); }
-.point-window tr > * + * { border-left: 1px solid var(--line); }
-.point-window tbody tr > * { border-top: 1px solid var(--line); }
+.point-window tbody th { font-size: 11px; background: var(--table-index); }
+.point-window tr > * + * { border-left: 1px solid var(--table-rule); }
+.point-window tbody tr > * { border-top: 1px solid var(--table-rule); }
 .point-window tbody tr:is(:hover,:focus-within) > th { background: var(--soft); color: var(--accent); }
 .point-window td { position: relative; }
 .point-window .point-cell {
@@ -81,7 +81,7 @@
 .point-window .point-cell:not(:focus) {
   padding-right: max(var(--cell-end), min(calc(var(--cell-end) + var(--digit-gap)), calc(100% - 12px - var(--digit-width))));
 }
-.point-window .point-cell:hover { background: var(--raised); }
+.point-window .point-cell:hover { background: var(--table-hover); }
 .point-window .point-cell:focus {
   box-shadow: inset 0 0 0 1.5px var(--accent);
   background: var(--soft);
@@ -165,4 +165,4 @@
 }
 
 .point-window thead th:last-child:not(.point-index) {padding-right:27px}
-.point-window tbody tr:nth-child(even) td {background:var(--panel-bg)}
+.point-window tbody tr:nth-child(even) td {background:var(--table-stripe)}
