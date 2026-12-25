@@ -1,0 +1,66 @@
+# CMake, Ninja and local build products
+/build*/
+cmake-build-*/
+/out/build/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+build.ninja
+.ninja_*
+/compile_commands.json
+/.saucer
+/.saucer-*
+/.cache/
+
+# Frontend and browser tests
+/web/node_modules/
+/web/dist/
+/web/.vite/
+*.tsbuildinfo
+npm-debug.log*
+/output/playwright/
+.playwright-cli/
+
+# Editor settings, backups and LaTeX intermediates
+.idea/
+.vscode/
+.vs/
+.zed/
+*.code-workspace
+*.iml
+*.user
+*.swp
+*.swo
+*~
+*.bak
+*.bak[0-9]*
+.DS_Store
+Thumbs.db
+*.aux
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.toc
+*.log
+
+# Local credentials and environment overrides
+.aws/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local agent instructions and workspaces
+/AGENT.md
+AGENTS.md
+CLAUDE.md
+.agent/
+.agents/
+.codex/
+.claude/
+.cursor/

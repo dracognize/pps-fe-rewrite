@@ -1,0 +1,232 @@
+.pps-results {
+  --plot-orange: var(--peach);
+  --plot-grid: #2a2930;
+  --plot-axis: #565560;
+  --result-tint: var(--raised);
+  --math-type: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  container-type: inline-size;
+}
+
+.pps-results :where(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pps-results button[data-slot="button"] {
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+.pps-results button[data-slot="button"]:hover {
+  background: var(--result-tint);
+  color: var(--ink);
+}
+.pps-value, .pps-plot figcaption, .pps-plot-modal > div, .pps-details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pps-value h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  column-gap: 12px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.pps-value h2 span:has(i) {
+  font-family: var(--math-type);
+  font-size: 1.27em;
+}
+.pps-value h2 strong {
+  color: var(--accent);
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: -.055em;
+  font-size: clamp(24px, 5cqw, 37px);
+  overflow-wrap: anywhere;
+}
+.pps-value h2 .pps-long-answer {
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  letter-spacing: -.015em;
+  max-height: 5.1em;
+  overflow: auto;
+}
+.pps-equals { color: var(--muted); font-weight: 400; }
+.pps-equation {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 5px;
+  white-space: nowrap;
+  font: 20px/1.65 var(--math-type);
+  color: var(--ink);
+  scrollbar-width: thin;
+}
+.pps-equation sup, .pps-value sup {
+  font-size: .7em;
+  top: -.55em;
+  line-height: 0;
+}
+.pps-equation i { margin-left: 1px; }
+.pps-errors, .pps-errors div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+}
+.pps-errors { margin-top: 9px; column-gap: 18px; font-size: 12px; }
+.pps-errors dt { color: var(--muted); }
+.pps-errors dd { font-family: var(--mono); }
+.pps-range-warning { margin-top: 8px; font-size: 13px; color: var(--peach); }
+.pps-copy { position: relative; }
+.pps-copy [role="status"]:not(:empty) {
+  position: absolute;
+  z-index: 20;
+  inset: auto 100% auto auto;
+  padding: 5px 10px;
+  color: white;
+  font-size: 12px;
+  background: #333;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.pps-plot { margin: 0; }
+.pps-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 21px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pps-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pps-legend b { display: block; }
+.pps-legend .line { width: 20px; height: 3px; background: var(--accent); border-radius: 2px; }
+.pps-legend .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); }
+.pps-legend .diamond { width: 9px; height: 9px; background: var(--plot-orange); transform: rotate(45deg); }
+.pps-graph {
+  display: block;
+  width: 100%;
+  height: clamp(242px, 34vh, 395px);
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  user-select: none;
+  cursor: crosshair;
+  overflow: visible;
+}
+.pps-graph[data-editable=true] { cursor: pointer; }
+.pps-plot[data-flat=true] > .pps-graph { height: 115px; }
+.pps-grid line { stroke: var(--plot-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.pps-grid .is-axis { stroke: var(--plot-axis); }
+.pps-grid text { fill: var(--muted); }
+.pps-sample {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  fill: white;
+}
+.pps-sample[data-dim=true] { stroke: var(--plot-axis); }
+.pps-curve { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; }
+.pps-guide { stroke: var(--plot-orange); stroke-width: 1.4; stroke-dasharray: 4 4; }
+.pps-marker { fill: var(--plot-orange); }
+.pps-pin rect { fill: #ae380b; }
+.pps-preview rect { fill: #464452; }
+.pps-pin text, .pps-preview text { fill: white; font-size: 12px; font-weight: 500; }
+.pps-plot-modal {
+  position: fixed;
+  inset: 0;
+  width: min(94vw, 1480px);
+  padding: 24px;
+  margin: auto;
+  background: var(--panel-bg);
+  color: var(--ink);
+  border-radius: var(--overlay-radius);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 60px #12203d38;
+}
+.pps-plot-modal::backdrop { background: #1621335c; }
+.pps-plot-modal .pps-graph { height: 70vh; }
+
+.pps-table-wrap {
+  width: 100%;
+  overflow: auto;
+  max-height: min(390px, 47vh);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.pps-table-wrap table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+.pps-table-wrap th, .pps-table-wrap td {
+  padding: 8px 14px;
+  min-width: 65px;
+  line-height: 1.45;
+}
+.pps-table-wrap th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--result-tint);
+  text-align: right;
+}
+.pps-table-wrap td {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--line);
+}
+.pps-table-wrap td[style]::after {
+  content: "";
+  display: inline-block;
+  width: var(--digit-gap, 0);
+}
+.pps-table-wrap tr:hover td { background: var(--result-tint); }
+.pps-table-wrap td:empty { background: var(--black); }
+.pps-table-wrap :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  border-right: 1px solid var(--line);
+  text-align: right;
+}
+.pps-table-wrap td:first-child { color: var(--muted); background: var(--panel-bg); }
+.pps-table-wrap th:first-child { z-index: 2; }
+.pps-detail-empty { color: var(--muted); font-size: 14px; padding: 24px 0; }
+
+@container (max-width: 485px) {
+  .pps-legend { column-gap: 12px; font-size: 11px; }
+  .pps-value h2 { font-size: 18px; column-gap: 8px; }
+  .pps-equation { font-size: 18px; }
+  .pps-table-options button { padding: 6px 8px; font-size: 12px; }
+  .pps-table-wrap th, .pps-table-wrap td { padding: 8px 10px; }
+  .pps-plot-modal { padding: 14px; }
+}
+@container (max-width: 530px) {
+  .pps-table-wrap :is(th,td) {min-width:40px;padding-inline:8px}
+}
+@container (max-width: 410px) {
+  .pps-table-wrap :is(th,td) {min-width:29px;padding-inline:5px}
+}

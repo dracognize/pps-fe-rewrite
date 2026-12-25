@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme {
+ --color-primary:var(--accent); --color-primary-foreground:#211d14; --color-background:var(--raised);
+ --color-popover:var(--raised); --color-popover-foreground:var(--ink); --color-input:#3a3943;
+ --color-muted-foreground:var(--muted); --color-accent:#343143; --color-accent-foreground:var(--accent);
+ --color-ring:var(--accent); --color-destructive:var(--rose);
+}
+@font-face {
+  font-family:'Monaspace Neon';
+  src:url('./fonts/MonaspaceNeon.woff2') format('woff2');
+  font-weight:200 800;
+  font-display:swap;
+}
+/* Yue Eclipse · Omarchy palette, bundled for offline WebViews. */
+:root {
+ --black:#000;--panel-bg:#0a0a0a;--raised:#1a1a1a;--selection:#2b2b2b;
+ --cyan:#ceffff;--rose:#ff91a6;--blue:#b6c6ff;--peach:#ffcab3;--green:#e2ffcc;--magenta:#f9bef0;
+ --radius:6px;--overlay-radius:10px;color-scheme:dark;background:var(--black);--accent:#fff5c2;--ink:#dfdfdf;--muted:#ababab;--line:#ffffff21;--mono:'Monaspace Neon','Geist Variable',monospace;--sans:'Geist Variable',sans-serif;font:13px var(--mono);color:var(--ink)}
+*{border-color:var(--line);scrollbar-width:thin}
+button:not(:disabled){cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+kbd{display:inline-flex;align-items:center;padding:2px 6px;border:1px solid var(--line);border-radius:5px;font:11px var(--mono);background:var(--raised)}
+.input-error{color:var(--rose);margin-top:14px;align-items:flex-start;font-size:13px;line-height:1.6}
+.input-error svg{flex:none}
+.stale{padding:10px;background:#392d21;color:var(--peach);margin-bottom:14px;border-radius:6px;font-size:13px}
+.stale button{text-decoration:underline}
+.result-pane [inert]{opacity:.5}
+.palette{padding:0;gap:0;overflow:hidden;border-radius:var(--overlay-radius);max-width:min(560px,94vw)}
+.palette [cmdk-input-wrapper]{height:52px;padding:0 16px}
+.palette [cmdk-list]{max-height:52vh}
+.palette [cmdk-item]{padding:10px;font-size:14px}
+.palette-footer{padding:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.tool-dialog{font-size:14px;line-height:1.7;max-height:90vh;overflow:auto}
+.tool-dialog p svg{display:inline}
+.shortcuts,.recent-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;justify-items:start}
+.recent-list{max-height:48vh;overflow:auto}
+.recent-list button{width:100%;text-align:left;padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.recent-list small{display:block;font-family:var(--mono);color:var(--muted)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

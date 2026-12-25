@@ -1,0 +1,3 @@
+[submodule "docs/algo/FaMI-gts-pps"]
+	path = docs/algo/FaMI-gts-pps
+	url = https://github.com/Hieeus9306/FaMI-gts-pps.git

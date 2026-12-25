@@ -1,0 +1,28 @@
+@font-face {
+  font-family:"STIX Two Math";
+  src:url("@fontsource/stix-two-math/files/stix-two-math-latin-400-normal.woff2") format("woff2");
+  font-display:swap;
+}
+.derivation math,math.greek {font-family:"STIX Two Math",math;font-weight:400;letter-spacing:normal}
+.step-heading math {font-size:1.14em}
+.spline-math {font-size:21px;line-height:1.6;margin-top:8px;overflow-x:auto}
+.local-variable {color:var(--ink);font-size:18px}
+.branches {margin-top:12px;display:grid;grid-template-columns:max-content minmax(0,1fr) max-content}
+.branch {
+  grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:baseline;
+  column-gap:12px;padding:9px 16px;border-bottom:1px solid var(--line)
+}
+.branch-name {color:var(--cyan)}
+.polynomial,.evaluation>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:.6em .24em}
+.domain {color:var(--ink);font-size:.94em}
+.branch[data-selected] {background:#ff91a621;box-shadow:inset 3px 0 var(--rose)}
+.branch[data-selected] :is(.branch-name,.domain) {color:var(--rose)}
+.evaluation>div {margin-top:10px}
+@container(max-width:680px) {
+  .spline-math {font-size:18px}
+  .branches {grid-template-columns:max-content minmax(0,1fr)}
+  .branch {padding:10px 8px;gap:10px 8px}
+  .domain {grid-column:2;font-size:16px}
+}
+math.greek {font-size:1.2em;line-height:1;vertical-align:baseline}
+.pps-equation math.greek {font-size:1em}

@@ -1,0 +1,168 @@
+.pps-inputs {
+  --soft: color-mix(in srgb, var(--accent) 4%, var(--panel-bg));
+  --invalid: var(--rose);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  color: var(--ink);
+}
+.pps-inputs :is(h3,label,legend) { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.pps-inputs p { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 5px 0 0; }
+.pps-inputs p.import-error { margin: -8px 0 0; color: var(--invalid); }
+.pps-inputs .input-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 26px;
+  margin-bottom: 8px;
+}
+.pps-inputs .input-heading button {
+  background: transparent;
+  padding: 0 5px;
+  margin-right: -5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pps-inputs .input-heading button:hover,
+.pps-inputs .add-point:hover { color: var(--accent); background: var(--soft); }
+.pps-inputs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pps-inputs button svg { width: 14px; height: 14px; stroke-width: 1.8; }
+.point-sheet {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--black);
+  overflow: hidden;
+}
+.point-window { max-height: min(43vh, 340px); overflow: auto; scrollbar-width: thin; }
+.point-window table { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; }
+.point-window :is(th,td) { text-align: left; vertical-align: middle; padding: 0; }
+.point-window th {
+  font: 500 12px/1 var(--mono);
+  color: var(--muted);
+  background: var(--raised);
+}
+.point-window thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: right;
+  padding-right: 14px;
+  font-size: 13px;
+  color: var(--cyan);
+  height: 32px;
+}
+.point-window th.point-index { width: 36px; text-align: center; padding: 0; color: var(--accent); }
+.point-window tbody th { font-size: 11px; background: var(--panel-bg); }
+.point-window tr > * + * { border-left: 1px solid var(--line); }
+.point-window tbody tr > * { border-top: 1px solid var(--line); }
+.point-window tbody tr:is(:hover,:focus-within) > th { background: var(--soft); color: var(--accent); }
+.point-window td { position: relative; }
+.point-window .point-cell {
+  --cell-end: 14px;
+  height: 33px;
+  padding: 0 var(--cell-end) 0 10px;
+  font: 400 13px/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  box-shadow: none;
+  width: 100%;
+  transition: background-color .12s;
+}
+.point-window td:last-child .point-cell { --cell-end: 27px; }
+.point-window thead th:last-child { padding-right: 27px; }
+/* Keep editing padding stable. On blur, align to the column's decimal
+   point only as far as the field can fit without clipping the number. */
+.point-window .point-cell:not(:focus) {
+  padding-right: max(var(--cell-end), min(calc(var(--cell-end) + var(--digit-gap)), calc(100% - 12px - var(--digit-width))));
+}
+.point-window .point-cell:hover { background: var(--raised); }
+.point-window .point-cell:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: var(--soft);
+  color: var(--ink);
+}
+.point-window .point-cell[aria-invalid=true] { box-shadow: inset 0 0 0 1px var(--invalid); background: #3c232c; }
+.point-window .drop-point {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 3px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.point-window .drop-point:hover { color: var(--invalid); background: #422533; }
+@media (hover:hover) and (pointer:fine) {
+  .point-window tr:not(:hover,:focus-within) .drop-point { opacity: 0; }
+}
+.point-sheet .add-point {
+  width: 100%;
+  height: 31px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--panel-bg);
+  cursor: pointer;
+}
+.input-params, .input-boundary, .input-matrix { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 10px; }
+.input-params > :only-child,
+.input-params .input-wide, .input-params > div:last-child:nth-child(even):has(>label + div input[inputmode=numeric]) { grid-column: 1/-1; }
+.input-params > div:has(+ .input-wide):not(:has(+ .input-wide + *)) { grid-column: 1/-1; }
+.input-params > div:last-child:nth-child(odd) { grid-column: 1/-1; }
+.input-params fieldset { min-width: 0; padding: 0; border: 0; }
+.input-params :is(label,legend) { display: block; padding: 0; margin-bottom: 8px; }
+.input-params .input-heading label { margin-bottom: 0; }
+.input-params .input-prefix { position: relative; }
+.input-params .input-prefix span {
+  font: 500 14px var(--mono);
+  color: var(--muted);
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.input-params .input-prefix input { padding-left: 49px; }
+.input-params :is(input,select,textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: 400 13px/1.6 var(--mono);
+  color: var(--ink);
+  background: var(--black);
+  outline: none;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  height: 38px;
+  padding: 6px 10px;
+  box-shadow: 0 1px 2px #16244405;
+}
+.input-params select { font-family: inherit; }
+.input-params textarea { height: auto; resize: vertical; }
+.input-params :is(input,select,textarea):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.input-params [aria-invalid=true] { border-color: var(--invalid); }
+.input-boundary { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.input-matrix { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; align-items: center; }
+.input-matrix span { text-align: center; font: 500 11px var(--mono); }
+.input-matrix input { padding: 4px 2px; text-align: center; border-radius: 5px; height: 32px; }
+@media (pointer:coarse) {
+  .point-window .point-cell { height: 41px; }
+  .point-window .drop-point { width: 30px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pps-inputs :is(button,input) { transition: none; }
+}
+
+.point-window thead th:last-child:not(.point-index) {padding-right:27px}
+.point-window tbody tr:nth-child(even) td {background:var(--panel-bg)}
