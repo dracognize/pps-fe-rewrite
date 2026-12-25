@@ -24,7 +24,46 @@ C++ trả đủ lời giải trong một lần để hỗ trợ sao chép ngay. 
 
 ## Build trên Linux
 
-Cần CMake 3.31 trở lên, Ninja, trình biên dịch C++23 có std::format, Eigen 3.4, nlohmann_json 3.11, Node.js 22.13+ LTS hoặc 24+ và npm. Bản desktop cần pkg-config, GTK4 và WebKitGTK 6.0 cùng các gói phát triển. Lần cài đầu cần mạng cho npm, Saucer v8.0.5 và các phụ thuộc CMake.
+Cần CMake 3.31 trở lên, Ninja, trình biên dịch C++23 có `std::format`, Eigen 3.4+, nlohmann_json 3.11+, Node.js 22.13+ LTS hoặc 24+ và npm. Bản desktop cần pkg-config và các gói phát triển GTK 4.12+, libadwaita-1, json-glib-1.0 và webkitgtk-6.0. Lần cài đầu cần mạng cho npm, Saucer v8.0.5 và các phụ thuộc CMake.
+
+### Dùng mise
+
+```sh
+mise run setup    # Kiểm tra môi trường và cài phụ thuộc npm
+mise run run      # Build và mở ứng dụng desktop
+mise run dev      # Phát triển giao diện với Vite và CLI C++
+```
+
+Sau khi cài đặt, chọn `run` hoặc `dev` tùy cách làm việc. Các task dùng công cụ hệ thống và tự gọi `npm ci` khi cần. Chạy `mise tasks` để xem toàn bộ [task của PPS](mise.toml).
+
+| Lệnh | Công dụng |
+| --- | --- |
+| `mise run configure` | Cấu hình Ninja Release và tạo liên kết `compile_commands.json` ở gốc dự án nếu chưa có |
+| `mise run build` | Build `build/pps` và `build/pps-cli` |
+| `mise run build:engine` | Build riêng thư viện C++ trong `build-engine/` |
+| `mise run build:cli` | Build `build-cli/pps-cli` độc lập với Saucer và Node.js |
+| `mise run build:web` | Kiểm tra kiểu và tạo `web/dist/` |
+| `mise run typecheck`, `mise run lint`, `mise run format:check` | Kiểm tra TypeScript, ESLint và Prettier |
+| `mise run format` | Ghi lại mã frontend theo định dạng Prettier |
+| `mise run test` | Chạy cả `test:cpp` và `test:web` với bản build CLI |
+| `mise run test:smoke` | Kiểm tra cửa sổ Saucer trong phiên đồ họa |
+
+`dev` và `test:web` dùng `build-cli/pps-cli` trừ khi đã đặt `PPS_CLI`. Đặt `CMAKE_BUILD_PARALLEL_LEVEL` để thay đổi số luồng build mặc định là 3.
+
+### Kiểm tra môi trường
+
+Chạy `mise run check` để kiểm tra toàn bộ môi trường GCC trên Linux. Các task kiểm tra không cài gói. CMake cấu hình thử trong thư mục tạm, giữ nguyên `build/` hiện tại.
+
+| Lệnh | Phạm vi kiểm tra |
+| --- | --- |
+| `mise run check:toolchain` | GCC, G++, C++23, Ninja, CMake, Eigen và nlohmann_json |
+| `mise run check:gcc` | Biên dịch và liên kết chương trình nhỏ dùng `std::format` |
+| `mise run check:ninja` | Ninja trong `PATH` và phiên bản |
+| `mise run check:cmake` | Phiên bản tối thiểu của CMake |
+| `mise run check:desktop` | Thư viện Linux của Saucer qua pkg-config |
+| `mise run check:web` | Phiên bản Node.js và npm |
+
+### Dùng CMake và npm trực tiếp
 
 ```sh
 npm ci --prefix web
