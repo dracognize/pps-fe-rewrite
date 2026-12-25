@@ -1,7 +1,6 @@
 #pragma once
 
 #include "domain/model.hpp"
-#include "domain/validation.hpp"
 #include "expression.hpp"
 
 #include <format>

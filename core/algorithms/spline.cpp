@@ -1,10 +1,10 @@
 #include "common.hpp"
+#include "domain/validation.hpp"
 #include "solvers.hpp"
 
 #include "linear_system.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 namespace pps::algorithms {
 namespace {

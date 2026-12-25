@@ -1,4 +1,5 @@
 #include "common.hpp"
+#include "domain/validation.hpp"
 #include "solvers.hpp"
 
 #include <algorithm>
