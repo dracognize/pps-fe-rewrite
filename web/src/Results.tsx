@@ -1,5 +1,5 @@
 import type { SolveRequest, SolveResult, Step, Table } from './contracts'
-import type { Operation } from './model'
+import { zeroThreshold, type Operation } from './model'
 import {
   memo,
   startTransition,
@@ -23,7 +23,12 @@ import './results.css'
 
 type AnswerProps = { result: SolveResult; request: SolveRequest }
 type ListRef = React.RefObject<HTMLOListElement | null>
-type ColumnLayout = { labels: (string | null)[][]; tails: number[][]; widths: number[] }
+type ColumnLayout = {
+  labels: (string | null)[][]
+  tails: number[][]
+  left: number[]
+  right: number[]
+}
 
 // WebKit does not grant the async clipboard API to every local scheme.
 async function copyText(text: string) {
@@ -109,14 +114,15 @@ function Formula({ request, coefficients }: { request: SolveRequest; coefficient
             const basis = request.basis?.[power]
             const constant = basis ? basis === '1' : power === 0
             const magnitude = Math.abs(coefficient)
+            const unit = Math.abs(magnitude - 1) < zeroThreshold
             return (
               <span key={power} title={String(coefficient)}>
                 {coefficient < 0 ? (index ? ' − ' : '−') : index ? ' + ' : ''}
-                {(constant || magnitude !== 1) && fmt(magnitude, 8)}
+                {(constant || !unit) && fmt(magnitude, 8)}
                 {!constant &&
                   (basis ? (
                     <>
-                      {magnitude !== 1 && '·'}(<Typeset text={basis} />)
+                      {!unit && '·'}(<Typeset text={basis} />)
                     </>
                   ) : (
                     <>
@@ -302,15 +308,20 @@ const TableRow = memo(function TableRow({
       {table.rows[index]!.map((value, j) => {
         const marked = selected.has(index * table.columns.length + j)
         const label = numbers.labels[index]![j]
-        const gap = numbers.widths[j]! - numbers.tails[index]![j]!
+        const tail = numbers.tails[index]![j]!
+        const before = numbers.left[j]! - ((label?.length ?? 0) - tail)
+        const after = numbers.right[j]! - tail
         return (
           <td
             key={j}
             data-marked={marked || undefined}
             title={value != null ? String(value) : undefined}
             style={
-              gap && typeof value === 'number'
-                ? ({ '--digit-gap': gap + 'ch' } as React.CSSProperties)
+              (before || after) && typeof value === 'number'
+                ? ({
+                    '--digit-before': before + 'ch',
+                    '--digit-after': after + 'ch',
+                  } as React.CSSProperties)
                 : undefined
             }
           >
@@ -338,10 +349,11 @@ const StepTable = memo(function StepTable({
     () => new Set(table.highlights.map(([row, col]) => row * table.columns.length + col)),
     [table],
   )
-  // Measure the displayed precision once, including exponents, so loading
-  // more rows never moves a column's decimal point relative to its right edge.
+  // Center the whole column of numbers, keeping decimal points aligned even
+  // when some rows have a sign or an exponent and others are integers.
   const numbers = useMemo(() => {
-    const widths = table.columns.map(() => 0)
+    const left = table.columns.map(() => 0)
+    const right = table.columns.map(() => 0)
     const labels = table.rows.map((row) =>
       row.map((value) => (typeof value === 'number' ? fmt(value) : value)),
     )
@@ -350,11 +362,12 @@ const StepTable = memo(function StepTable({
         if (label == null || typeof table.rows[i]![column] !== 'number') return 0
         const split = label.search(/[.e]/)
         const width = split < 0 ? 0 : label.length - split
-        widths[column] = Math.max(widths[column]!, width)
+        left[column] = Math.max(left[column]!, label.length - width)
+        right[column] = Math.max(right[column]!, width)
         return width
       }),
     )
-    return { labels, tails, widths }
+    return { labels, tails, left, right }
   }, [table])
   if (!table.rows.length)
     return <p className="pps-detail-empty">Không có dòng nào thỏa điều kiện.</p>
@@ -588,7 +601,7 @@ const SolutionStep = memo(function SolutionStep({
         )}
       </div>
       {kind === 'splinePieces' ? (
-        <SplinePieces table={result.tables[0]!} />
+        <SplinePieces table={result.tables[0]!} expansion={result.splineExpansion} />
       ) : kind === 'splineEvaluation' ? (
         <SplineEvaluation result={result} query={query!} />
       ) : (

@@ -1,10 +1,12 @@
 #include "common.hpp"
+#include "domain/numeric.hpp"
 #include "domain/validation.hpp"
 #include "solvers.hpp"
 
 #include "linear_system.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace pps::algorithms {
 namespace {
@@ -31,7 +33,7 @@ VectorXd spline_derivatives(Table &system, SplineDegree degree, const Numbers &w
             matrix(i, i) = widths[i] / 6;
             matrix(i, i + 1) = (widths[i] + widths[i + 1]) / 3;
             matrix(i, i + 2) = widths[i + 1] / 6;
-            rhs[i] = slopes[i + 1] - slopes[i];
+            rhs[i] = clean_residual(slopes[i + 1] - slopes[i], slopes[i]);
         }
         for (Eigen::Index row = 0; row < 2; ++row) {
             // PPS order: S''(x0), S'(xn), S'(x0), S''(xn), rhs.
@@ -51,10 +53,24 @@ VectorXd spline_derivatives(Table &system, SplineDegree degree, const Numbers &w
     return solve_system(matrix, rhs, "Điều kiện biên không xác định duy nhất một spline.");
 }
 
+// Expand only for the derivation. Evaluate in local coordinates even when
+// the global powers would overflow on a grid far from the origin.
+Numbers expand_piece(const Numbers &piece, double origin) {
+    Numbers expanded{piece.back()};
+    for (auto i = piece.size() - 1; i > 0; --i) {
+        expanded = multiply_linear(expanded, -origin, 1);
+        expanded[0] = clean_residual(expanded[0] + piece[i - 1], piece[i - 1]);
+    }
+    if (!std::ranges::all_of(expanded, [](double c) { return std::isfinite(c); }))
+        return {};
+    return expanded;
+}
+
 } // namespace
 
 Result spline(SplineDegree degree, const Samples &data, double query, const Matrix &boundary) {
     const auto &[nodes, values] = data;
+    query = clamp_roundoff(nodes.front(), nodes.back(), query);
     require(query >= nodes.front() && query <= nodes.back(), "Giá trị x nằm ngoài miền spline.");
     const std::size_t count = data.size() - 1;
     Numbers widths(count), slopes(count);
@@ -78,10 +94,11 @@ Result spline(SplineDegree degree, const Samples &data, double query, const Matr
         if (!linear) {
             const auto left = derivatives[i], right = derivatives[i + 1];
             if (cubic)
-                coefficients = {values[i], slopes[i] - widths[i] * (2 * left + right) / 6, left / 2,
-                                (right - left) / (6 * widths[i])};
+                coefficients = {values[i], clean_residual(slopes[i] - widths[i] * (2 * left + right) / 6,
+                                                          slopes[i]),
+                                left / 2, clean_residual(right - left, left) / (6 * widths[i])};
             else
-                coefficients = {values[i], left, (right - left) / (2 * widths[i])};
+                coefficients = {values[i], left, clean_residual(right - left, left) / (2 * widths[i])};
         }
         Numbers row{nodes[i], nodes[i + 1]};
         row.insert(row.end(), coefficients.begin(), coefficients.end());
@@ -128,15 +145,20 @@ Result spline(SplineDegree degree, const Samples &data, double query, const Matr
                                 cubic ? "AX = B, mᵢ = S″(xᵢ)" : "AX = B, mᵢ = S′(xᵢ)", 1});
     }
     result.steps.push_back({"Piecewise polynomials' coefficients",
-                            linear ? "Sᵢ(t) = yᵢ + δᵢ t"
+                            linear ? "Sᵢ(t) = aᵢt + bᵢ\naᵢ = δᵢ, bᵢ = yᵢ"
                             : cubic
-                                ? "Sᵢ(t) = yᵢ + [δᵢ − hᵢ(2mᵢ + mᵢ₊₁)/6] t + mᵢ t²/2 + (mᵢ₊₁ − mᵢ)t³/(6hᵢ)"
-                                : "Sᵢ(t) = yᵢ + mᵢ t + (mᵢ₊₁ − mᵢ)t²/(2hᵢ)",
+                                ? "Sᵢ(t) = aᵢt³ + bᵢt² + cᵢt + dᵢ\naᵢ = (mᵢ₊₁ − mᵢ)/(6hᵢ), bᵢ = mᵢ/2\n"
+                                  "cᵢ = δᵢ − hᵢ(2mᵢ + mᵢ₊₁)/6, dᵢ = yᵢ"
+                                : "Sᵢ(t) = aᵢt² + bᵢt + cᵢ\naᵢ = (mᵢ₊₁ − mᵢ)/(2hᵢ), bᵢ = mᵢ, cᵢ = yᵢ",
                             0});
-    std::string functions;
-    for (std::size_t i = 0; i < count; ++i)
-        functions += std::format("S{}(t) = {},  {} ≤ x ≤ {}\n", i, fmt_poly(pieces[i], "t"), fmt(nodes[i]),
-                                 fmt(nodes[i + 1]));
+    std::string functions = "t = x − xᵢ\n";
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto &expanded = result.spline_expansion.emplace_back(expand_piece(pieces[i], nodes[i]));
+        functions += std::format("S{}(t) = {}", i, fmt_poly(pieces[i], "t"));
+        if (!expanded.empty())
+            functions += " = " + fmt_poly(expanded);
+        functions += std::format(",  {} ≤ x ≤ {}\n", fmt(nodes[i]), fmt(nodes[i + 1]));
+    }
     result.steps.push_back({"S(x) = Sᵢ(x − xᵢ)", functions, std::nullopt, StepKind::spline_pieces});
     result.steps.push_back({"Thay giá trị",
                             std::format("S({}) = S{}({}) = {}", fmt(query), index,

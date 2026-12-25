@@ -43,6 +43,7 @@ struct Fit {
     Samples data;
     std::optional<double> query;
     Labels basis;
+    bool descending_powers = false;
 };
 
 struct Spline {

@@ -28,6 +28,7 @@ struct Table {
     // Zero-based data cells (row, column), excluding the header.
     std::vector<std::pair<std::size_t, std::size_t>> highlights{};
     std::string highlight_label{};
+    bool backward_differences = false;
 };
 
 enum class StepKind { explanation, spline_pieces, spline_evaluation };
@@ -47,6 +48,7 @@ struct Result {
     std::optional<Pairs> intervals;
     Pairs curve;
     std::vector<Table> tables;
+    Matrix spline_expansion;
 };
 
 } // namespace pps

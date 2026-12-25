@@ -1,4 +1,5 @@
 #include "common.hpp"
+#include "domain/numeric.hpp"
 
 #include <cmath>
 
@@ -14,7 +15,7 @@ std::string fmt_poly(const Numbers &coefficients, std::string variable) {
             text += value < 0 ? " − " : " + ";
         else if (value < 0)
             text += "−";
-        if (!i || std::abs(value) != 1)
+        if (!i || !near_zero(std::abs(value) - 1))
             text += fmt(std::abs(value));
         if (i)
             text += variable;

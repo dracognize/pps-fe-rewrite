@@ -1,4 +1,5 @@
 #include "common.hpp"
+#include "domain/numeric.hpp"
 #include "domain/validation.hpp"
 #include "solvers.hpp"
 
@@ -11,7 +12,7 @@ namespace {
 
 void add_scaled(Numbers &coefficients, const Numbers &basis, double scale) {
     for (std::size_t j = 0; j < basis.size(); ++j)
-        coefficients[j] = std::fma(basis[j], scale, coefficients[j]);
+        coefficients[j] = clean_residual(std::fma(basis[j], scale, coefficients[j]), coefficients[j]);
 }
 
 Table basis_table(std::string title, std::size_t degree) {
@@ -33,6 +34,7 @@ Result lagrange(const Samples &data, double query) {
     result.coefficients.resize(data.size());
     auto node_products = basis_table("Hệ số đa thức nút", data.size());
     auto bases = basis_table("Hệ số đa thức cơ sở", data.size() - 1);
+    bases.columns.insert(bases.columns.begin() + 1, "xᵢ");
     Numbers product{1};
     append_basis(node_products, product);
     Table table{"Cơ sở Lagrange", {"xᵢ", "yᵢ", "Dᵢ", "yᵢ / Dᵢ", "1 / ω′(xᵢ)", "Lᵢ(x)", "yᵢ Lᵢ(x)"}, {}};
@@ -55,6 +57,7 @@ Result lagrange(const Samples &data, double query) {
         weights[i] = 1 / denominator;
         add_scaled(result.coefficients, basis, values[i] * weights[i]);
         append_basis(bases, basis);
+        bases.rows.back().insert(bases.rows.back().begin() + 1, nodes[i]);
         table.rows.push_back({nodes[i], values[i], denominator, values[i] * weights[i], weights[i],
                               cardinal, values[i] * cardinal});
         table.highlights.emplace_back(i, 3); // yᵢ / Dᵢ multiplies the basis polynomial.
@@ -62,7 +65,8 @@ Result lagrange(const Samples &data, double query) {
 
     // Barycentric evaluation avoids cancellation in the expanded coefficients.
     const auto evaluate_at = [&](double x) {
-        if (x < nodes.front() || x > nodes.back())
+        const auto [low, high] = std::minmax(nodes.front(), nodes.back());
+        if (x < low || x > high)
             return horner(result.coefficients, x);
         long double numerator{}, denominator{};
         for (std::size_t i = 0; i < data.size(); ++i) {
@@ -100,7 +104,8 @@ Table differences(const Samples &data, bool uniform) {
         for (std::size_t i = 0; i + order < data.size(); ++i) {
             const double difference = table.rows[i + 1][order] - table.rows[i][order];
             const double denominator = uniform ? 1 : data.nodes[i + order] - data.nodes[i];
-            table.rows[i].push_back(difference / denominator);
+            const double value = difference / denominator;
+            table.rows[i].push_back(clean_residual(value, table.rows[i][order] / denominator));
         }
     }
     return table;
@@ -124,7 +129,7 @@ struct Expansion {
         Numbers coefficients{weights.back()};
         for (std::size_t i = weights.size() - 1; i > 0; --i) {
             coefficients = multiply_linear(coefficients, -anchors[i - 1], 1);
-            coefficients[0] += weights[i - 1];
+            coefficients[0] = clean_residual(coefficients[0] + weights[i - 1], weights[i - 1]);
         }
         return coefficients;
     }
@@ -161,7 +166,7 @@ std::string coefficient_rule(Interpolation method) {
     case newton_forward:
         return "cᵢ = f[x₀,…,xᵢ]. Đọc hàng đầu tiên của bảng tỷ sai phân.";
     case newton_backward:
-        return "cᵢ = f[xₙ₋ᵢ,…,xₙ]. Đọc đường chéo kết thúc tại xₙ.";
+        return "cᵢ = f[xₙ₋ᵢ,…,xₙ]. Mỗi tỷ sai phân kết thúc tại xₙ, bắt đầu với c₀ = yₙ.";
     case newton_equal_forward:
         return "cᵢ = Δⁱy₀, bắt đầu từ y₀, ghép mốc từ trái sang phải.";
     case newton_equal_backward:
@@ -194,13 +199,22 @@ void explain(Result &result, Interpolation method, const Expansion &form, const 
     const double h = nodes[1] - nodes[0];
     const std::string variable = method == bessel ? "u" : uniform ? "t" : "x";
     const double shift = method == bessel ? 0.5 : 0;
-    auto products = basis_table("Hệ số đa thức nút", nodes.size() - 1);
+    const bool backward = method == newton_backward || method == newton_equal_backward;
+    differences.backward_differences = backward;
+    auto products = basis_table("Hệ số đa thức nút", paired ? nodes.size() / 2 - 1 : nodes.size() - 1);
+    if (paired)
+        for (std::size_t i = 1; i < products.columns.size(); ++i)
+            products.columns[i] = variable + "^" + std::to_string(2 * (i - 1));
     Table partial = basis_table("Hệ số sau mỗi lần cộng", nodes.size() - 1);
     Table terms{"Thứ tự ghép mốc và hệ số Newton", {"i", "Mốc", "cᵢ"}, {}};
     if (uniform)
         terms.columns.push_back("cᵢ / i!");
-    if (paired)
+    if (paired) {
+        terms.title = "Hệ số nội suy trung tâm";
         terms.columns[1] = "Hàng Δ đầu";
+        products.columns[0] = "k";
+    } else if (uniform)
+        terms.columns.push_back("tᵢ");
     Numbers polynomial(nodes.size()), basis{1};
     double factorial = 1;
     for (std::size_t i = 0; i < nodes.size(); ++i) {
@@ -214,38 +228,50 @@ void explain(Result &result, Interpolation method, const Expansion &form, const 
         }
         Numbers row{static_cast<double>(i), paired ? static_cast<double>(left) : form.anchors[i],
                     coefficient};
+        const double anchor = uniform ? std::round((form.anchors[i] - form.anchors.front()) / h)
+                                      : form.anchors[i];
         if (uniform) {
             if (i > 0)
                 factorial *= static_cast<double>(i);
             row.push_back(coefficient / factorial);
+            if (!paired)
+                row.push_back(anchor);
         }
         terms.rows.push_back(std::move(row));
-        auto term = basis;
-        if (paired && i % 2 == 1)
-            term = multiply_linear(term, 0, 1);
-        else if (method == stirling && i > 0)
-            term = multiply_linear(multiply_linear(term, 0, 1), 0, 1);
-        append_basis(products, term);
-        add_scaled(polynomial, term, coefficient / factorial);
-        append_basis(partial, Numbers(polynomial.begin(), polynomial.begin() + i + 1));
-        if (i + 1 == nodes.size())
-            break;
+        // Stirling pairs t Wₖ(t²) with t² Wₖ(t²), Bessel pairs Wₖ(u²)
+        // with u Wₖ(u²). Store Wₖ only once, in powers of its argument.
         if (paired) {
-            if ((method == bessel && i % 2 == 1) || (method == stirling && i > 0 && i % 2 == 0)) {
-                const double root = static_cast<double>(i / 2) + shift;
-                basis = multiply_linear(multiply_linear(basis, -root, 1), root, 1);
+            const bool first_in_pair = (i % 2 == 1) == (method == stirling);
+            if (first_in_pair) {
+                const auto k = products.rows.size();
+                if (k > 0) {
+                    const double root = static_cast<double>(k) - shift;
+                    basis = multiply_linear(basis, -root * root, 1);
+                }
+                append_basis(products, basis);
             }
+            const auto offset = i % 2 == 1 ? 1u : method == stirling && i > 0 ? 2u : 0u;
+            Numbers term(i + 1);
+            for (std::size_t j = 0; j < basis.size(); ++j)
+                term[2 * j + offset] = basis[j];
+            add_scaled(polynomial, term, coefficient / factorial);
         } else {
-            const double root =
-                uniform ? std::round((form.anchors[i] - form.anchors.front()) / h) : form.anchors[i];
-            basis = multiply_linear(basis, -root, 1);
+            append_basis(products, basis);
+            add_scaled(polynomial, basis, coefficient / factorial);
+            if (i + 1 < nodes.size())
+                basis = multiply_linear(basis, -anchor, 1);
         }
+        append_basis(partial, Numbers(polynomial.begin(), polynomial.begin() + i + 1));
     }
+    const std::string difference_rule =
+        method == newton_equal_backward
+            ? "∇⁰yⱼ = yⱼ. ∇ⁱyⱼ = ∇ⁱ⁻¹yⱼ − ∇ⁱ⁻¹yⱼ₋₁ = Δⁱyⱼ₋ᵢ."
+        : method == newton_backward
+            ? "f[j,0] = yⱼ. Với j là chỉ số cuối, f[j,i] = (f[j,i−1] − f[j−1,i−1]) / (xⱼ − xⱼ₋ᵢ)."
+        : uniform ? "Δ⁰yⱼ = yⱼ. Lấy hiệu hai hàng liên tiếp, Δⁱyⱼ = Δⁱ⁻¹yⱼ₊₁ − Δⁱ⁻¹yⱼ."
+                  : "f[j,0] = yⱼ. Tính lần lượt f[j,i] = (f[j+1,i−1] − f[j,i−1]) / (xⱼ₊ᵢ − xⱼ).";
     result.steps.push_back(
-        {uniform ? "Finite differences table" : "Divided differences table",
-         uniform ? "Δ⁰yⱼ = yⱼ. Lấy hiệu hai hàng liên tiếp, Δⁱyⱼ = Δⁱ⁻¹yⱼ₊₁ − Δⁱ⁻¹yⱼ."
-                 : "f[j,0] = yⱼ. Tính lần lượt f[j,i] = (f[j+1,i−1] − f[j,i−1]) / (xⱼ₊ᵢ − xⱼ).",
-         0});
+        {uniform ? "Finite differences table" : "Divided differences table", difference_rule, 0});
     result.steps.push_back({method == newton_equal_backward ? "Backward coefficients"
                             : uniform                       ? "Forward coefficients"
                             : method == newton_forward      ? "Newton forward coefficients"
@@ -254,20 +280,27 @@ void explain(Result &result, Interpolation method, const Expansion &form, const 
     result.tables.push_back(std::move(terms));
     std::string rule = "w₀ = 1. ";
     if (method == stirling)
-        rule += "w₁ = t, w₂ₖ = t w₂ₖ₋₁, w₂ₖ₊₁ = (t² − k²) w₂ₖ₋₁ với k ≥ 1.";
+        rule += "wₖ₊₁(t²) = (t² − (k + 1)²) wₖ(t²). Hệ số của các bậc lẻ bằng 0.";
     else if (method == bessel)
-        rule += "w₂ₖ₊₁ = u w₂ₖ, w₂ₖ₊₂ = (u² − (k + ½)²) w₂ₖ.";
+        rule += "wₖ₊₁(u²) = (u² − (k + ½)²) wₖ(u²). Hệ số của các bậc lẻ bằng 0.";
     else if (uniform)
         rule += "Đổi từng mốc thành tᵢ = (xᵢ − x gốc) / h theo thứ tự ghép. wᵢ₊₁(t) = (t − tᵢ) wᵢ(t).";
     else
-        rule += "Theo thứ tự ghép mốc trong bảng trên, wᵢ₊₁(x) = (x − mốc thứ i) wᵢ(x).";
+        rule += backward ? "wᵢ₊₁(x) = (x − xₙ₋ᵢ) wᵢ(x)." : "wᵢ₊₁(x) = (x − xᵢ) wᵢ(x).";
     result.steps.push_back(
         {"Node polynomials' coefficients", rule + " Mỗi hàng ghi hệ số từ bậc 0 trở lên.", 2});
     result.tables.push_back(std::move(products));
+    const std::string sum =
+        method == stirling
+            ? "c₀ + ∑ₖ [c₂ₖ₊₁ t / (2k+1)! + c₂ₖ₊₂ t² / (2k+2)!] wₖ(t²)"
+        : method == bessel
+            ? "∑ₖ [c₂ₖ / (2k)! + c₂ₖ₊₁ u / (2k+1)!] wₖ(u²)"
+        : uniform ? "∑ᵢ (cᵢ / i!) wᵢ(t)"
+                  : "∑ᵢ cᵢ wᵢ(x)";
     result.steps.push_back({"Cộng các đa thức thành phần",
-                            std::string("Từ đa thức 0, ở dòng i cộng thêm ") +
-                                (uniform ? "(cᵢ / i!)" : "cᵢ") + " wᵢ(" + variable +
-                                "). Cột aⱼ là hệ số của " + variable + "^j sau phép cộng.",
+                            std::string(paired ? "Ghép từng cặp hệ số. " : "") +
+                                "Mỗi hàng i cộng thêm số hạng chứa cᵢ. Cột aⱼ là hệ số của " +
+                                variable + "^j sau phép cộng.",
                             result.tables.size()});
     result.tables.push_back(std::move(partial));
     if (uniform) {
@@ -276,8 +309,10 @@ void explain(Result &result, Interpolation method, const Expansion &form, const 
                                 : method == gauss1   ? "Gauss I interpolated polynomials"
                                 : method == gauss2   ? "Gauss II interpolated polynomials"
                                                      : "Newton interpolated polynomials",
-                                "Q(" + variable + ") = ∑ᵢ (cᵢ / i!) wᵢ(" + variable +
-                                    ") = " + fmt_poly(polynomial, variable)});
+                                std::string(method == bessel ? "P(x gốc + (u + ½)h)" : "P(x gốc + th)") +
+                                    " = Q(" + variable + ") = " + sum +
+                                    (paired ? ", k = 0, …, " + std::to_string(nodes.size() / 2 - 1) : "") +
+                                    "\nQ(" + variable + ") = " + fmt_poly(polynomial, variable)});
         result.steps.push_back({"Interpolation parameter",
                                 "h = " + fmt(h) + ", x gốc = " + fmt(form.anchors.front()) + "\n" +
                                     variable + " = (" + fmt(query) + " − (" + fmt(form.anchors.front()) +
@@ -285,7 +320,7 @@ void explain(Result &result, Interpolation method, const Expansion &form, const 
                                     fmt((query - form.anchors.front()) / h - shift)});
     }
     result.steps.push_back({uniform ? "Đổi về biến x" : "Newton interpolated polynomials",
-                            std::string(uniform ? "P(x) = " : "P(x) = ∑ᵢ cᵢ wᵢ(x) = ") +
+                            (uniform ? "P(x) = " : "P(x) = " + sum + " = ") +
                                 fmt_poly(result.coefficients) + "\nP(" + fmt(query) +
                                 ") = " + fmt(*result.value)});
 }
@@ -316,8 +351,9 @@ Result interpolate(Interpolation method, const Samples &data, double query) {
             result.coefficients[i] = std::midpoint(result.coefficients[i], paired[i]);
     }
     const auto evaluate_at = [&](double x) {
-        const auto node = std::lower_bound(data.nodes.begin(), data.nodes.end(), x);
-        if (node != data.nodes.end() && *node == x)
+        // Inverse interpolation keeps decreasing branches in their original order.
+        const auto node = std::ranges::find(data.nodes, x);
+        if (node != data.nodes.end())
             return data.values[node - data.nodes.begin()];
         const auto value = first.evaluate(x);
         return averaged ? std::midpoint(value, second.evaluate(x)) : value;

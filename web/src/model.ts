@@ -232,6 +232,9 @@ function coefficients(text: string, field: 'a' | 'b') {
   return values
 }
 
+// Match the C++ grid and endpoint checks before submitting a request.
+export const zeroThreshold = 1e-12
+
 const uniform = new Set([
   'newton_equal_forward',
   'newton_equal_backward',
@@ -255,6 +258,7 @@ function dataFor({ points, op }: Draft, data: Operation['data']) {
   if (data === 'nodes') return { nodes }
   const values = points.map(([, y], i) => asNumber(y, `y ở dòng ${i + 1}`, `y${i}`))
   const step = (nodes.at(-1)! - nodes[0]!) / (nodes.length - 1)
+  const tolerance = Math.min(1e-9 * step, zeroThreshold * Math.max(1, step))
   for (let i = 1; i < nodes.length; i++) {
     requireInput(
       nodes[i]! > nodes[i - 1]!,
@@ -265,7 +269,7 @@ function dataFor({ points, op }: Draft, data: Operation['data']) {
   if (uniform.has(op)) {
     for (let i = 1; i < nodes.length; i++) {
       requireInput(
-        Math.abs(nodes[i]! - nodes[i - 1]! - step) <= 1e-9 * step,
+        Math.abs(nodes[i]! - nodes[i - 1]! - step) <= tolerance,
         `${operationFor(op).name} cần các mốc x cách đều. Kiểm tra dòng ${i + 1}.`,
         `x${i}`,
       )
@@ -362,11 +366,13 @@ export function makeRequest(draft: Draft): SolveRequest {
     case 'select_equal': {
       const lower = result.nodes[0]!,
         upper = result.nodes.at(-1)!
+      const bound = Math.max(lower, Math.min(result.x, upper))
       requireInput(
-        result.x >= lower && result.x <= upper,
+        Math.abs(result.x - bound) <= zeroThreshold * Math.min(1, upper - lower),
         `Chọn x trong đoạn [${lower}, ${upper}].`,
         'x',
       )
+      result.x = bound
     }
   }
   return result

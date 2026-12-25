@@ -14,6 +14,7 @@
 }
 .branch-name {color:var(--cyan)}
 .polynomial,.evaluation>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:.6em .24em}
+.polynomial.expanded {margin-top:.35em;color:var(--muted);font-size:.92em}
 .domain {color:var(--ink);font-size:.94em}
 .branch[data-selected] {background:#ff91a621;box-shadow:inset 3px 0 var(--rose)}
 .branch[data-selected] :is(.branch-name,.domain) {color:var(--rose)}

@@ -1,4 +1,5 @@
 #include "linear_system.hpp"
+#include "domain/numeric.hpp"
 #include "domain/validation.hpp"
 #include <Eigen/QR>
 
@@ -12,6 +13,11 @@ VectorXd solve_system(const MatrixXd &matrix, const VectorXd &rhs, const std::st
     require(decomposition.rank() == matrix.cols(), singular_message);
     VectorXd solution = decomposition.solve(rhs);
     require(solution.allFinite(), "Không tính được nghiệm hữu hạn.");
+    // Judge small QR residuals in the scale of each column. A small
+    // coefficient multiplying a large basis function can still matter.
+    const double magnitude = rhs.cwiseAbs().maxCoeff();
+    for (Eigen::Index j = 0; j < solution.size(); ++j)
+        solution[j] = clean_residual(solution[j], magnitude / matrix.col(j).cwiseAbs().maxCoeff());
     return solution;
 }
 

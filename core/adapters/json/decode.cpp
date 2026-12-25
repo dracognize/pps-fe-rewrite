@@ -152,9 +152,11 @@ constexpr Operation operations[] = {
                           input.integer("count", 1, max_chebyshev_nodes)};
      }},
     {"fit_linear",
-     [](const Input &input) -> Command { return Fit{input.samples(), input.query(), {"1", "x"}}; }},
+     [](const Input &input) -> Command { return Fit{input.samples(), input.query(), {"1", "x"}, true}; }},
     {"fit_quadratic",
-     [](const Input &input) -> Command { return Fit{input.samples(), input.query(), {"1", "x", "x^2"}}; }},
+     [](const Input &input) -> Command {
+         return Fit{input.samples(), input.query(), {"1", "x", "x^2"}, true};
+     }},
     {"fit",
      [](const Input &input) -> Command { return Fit{input.samples(), input.query(), input.basis()}; }},
     {"spline_linear",

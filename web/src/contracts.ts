@@ -95,6 +95,7 @@ const table = z.object({
   rows: z.array(z.array(number.nullable())),
   highlights: z.array(z.tuple([index, index])),
   highlightLabel: z.string(),
+  backwardDifferences: z.boolean().optional(),
 })
 export type Step = z.infer<typeof step>
 export type Table = z.infer<typeof table>
@@ -109,6 +110,7 @@ const resultSchema = z
     mse: number.optional(),
     rmse: number.optional(),
     coefficients: numbers.optional(),
+    splineExpansion: z.array(numbers).optional(),
     nodes: numbers.optional(),
     values: numbers.optional(),
     roots: numbers.optional(),
@@ -156,6 +158,9 @@ function matchesRequest(request: SolveRequest, result: SolveResult): boolean {
         pieces.highlights.length > 0 &&
         pieces.columns.length === width &&
         pieces.rows.length === request.nodes.length - 1 &&
+        (!result.splineExpansion ||
+          (result.splineExpansion.length === pieces.rows.length &&
+            result.splineExpansion.every((row) => !row.length || row.length === width - 2))) &&
         pieces.rows.every((row) => !row.includes(null))
       )
     }
@@ -184,11 +189,50 @@ function matchesRequest(request: SolveRequest, result: SolveResult): boolean {
   }
 }
 
+// The solver stores each difference at its first node. Newton backward
+// reads it at the last node, so move both the cell and its highlight.
+function backwardTable(table: Table): Table {
+  const offset = (column: number) => Math.max(0, column - 1)
+  return {
+    ...table,
+    columns: table.columns.map((label) => label.replace(/^Δ/, '∇')),
+    rows: table.rows.map((row, i) => row.map((_, j) => table.rows[i - offset(j)]?.[j] ?? null)),
+    highlights: table.highlights.map(([i, j]) => [i + offset(j), j]),
+  }
+}
+
+function solutionTable(request: SolveRequest, table: Table, index: number): Table {
+  if (table.backwardDifferences) return backwardTable(table)
+  if (index !== 0) return table
+  if (request.op === 'derivative') {
+    // Each division removes one leading power. Preserve actual zero coefficients.
+    return {
+      ...table,
+      rows: table.rows.map((row, i) => row.map((value, j) => (j > 0 && j <= i ? null : value))),
+    }
+  }
+  if (request.op === 'node_polynomial') {
+    const [node, ...powers] = table.columns
+    const seed = Array<null>(powers.length + 1).fill(null)
+    return {
+      ...table,
+      columns: ['i', node!, ...powers.reverse()],
+      rows: [[...seed, 1], ...table.rows.map((row, i) => [i, row[0]!, ...row.slice(1).reverse()])],
+      highlights: table.highlights.map(([i, j]) => [i + 1, j === 0 ? 1 : powers.length + 2 - j]),
+    }
+  }
+  return table
+}
+
 export function readResponse(request: SolveRequest, response: unknown): SolveResult {
   const parsed = responseSchema.safeParse(response)
   if (parsed.success) {
     if ('error' in parsed.data) throw new Error(parsed.data.error)
-    if (matchesRequest(request, parsed.data.result)) return parsed.data.result
+    const result = parsed.data.result
+    if (matchesRequest(request, result)) {
+      result.tables = result.tables.map((t, index) => solutionTable(request, t, index))
+      return result
+    }
   }
   throw new Error('Cấu trúc lời giải từ bộ tính C++ không hợp lệ.')
 }

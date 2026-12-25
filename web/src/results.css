@@ -165,7 +165,8 @@
 .pps-plot-modal .pps-graph { height: 70vh; }
 
 .pps-table-wrap {
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   overflow: auto;
   max-height: min(390px, 47vh);
   border-radius: var(--radius);
@@ -173,16 +174,16 @@
   scrollbar-width: thin;
 }
 .pps-table-wrap table {
-  width: 100%;
+  width: auto;
   border-spacing: 0;
   border-collapse: separate;
   font-size: 13px;
-  text-align: right;
+  text-align: center;
   white-space: nowrap;
 }
 .pps-table-wrap th, .pps-table-wrap td {
-  padding: 8px 14px;
-  min-width: 65px;
+  padding: 5px 12px;
+  min-width: 8ch;
   line-height: 1.45;
 }
 .pps-table-wrap th {
@@ -192,25 +193,26 @@
   font-weight: 500;
   color: var(--ink);
   background: var(--result-tint);
-  text-align: right;
+  text-align: center;
 }
 .pps-table-wrap td {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   border-top: 1px solid var(--line);
 }
+.pps-table-wrap td[style]::before,
 .pps-table-wrap td[style]::after {
   content: "";
   display: inline-block;
-  width: var(--digit-gap, 0);
 }
+.pps-table-wrap td[style]::before { width: var(--digit-before); }
+.pps-table-wrap td[style]::after { width: var(--digit-after); }
 .pps-table-wrap tr:hover td { background: var(--result-tint); }
 .pps-table-wrap td:empty { background: var(--black); }
 .pps-table-wrap :is(td, th):first-child {
   position: sticky;
   left: 0;
   border-right: 1px solid var(--line);
-  text-align: right;
 }
 .pps-table-wrap td:first-child { color: var(--muted); background: var(--panel-bg); }
 .pps-table-wrap th:first-child { z-index: 2; }
@@ -221,7 +223,6 @@
   .pps-value h2 { font-size: 18px; column-gap: 8px; }
   .pps-equation { font-size: 18px; }
   .pps-table-options button { padding: 6px 8px; font-size: 12px; }
-  .pps-table-wrap th, .pps-table-wrap td { padding: 8px 10px; }
   .pps-plot-modal { padding: 14px; }
 }
 @container (max-width: 530px) {

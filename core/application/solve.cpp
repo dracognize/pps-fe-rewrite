@@ -1,7 +1,9 @@
 #include "solve.hpp"
 #include "algorithms/solvers.hpp"
+#include "domain/numeric.hpp"
 #include "domain/validation.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <numeric>
 #include <utility>
@@ -30,8 +32,10 @@ void check_samples(const Samples &data, bool uniform = false) {
     if (!uniform)
         return;
     const double step = span / static_cast<double>(x.size() - 1);
+    // Use PPS's tolerance, capped for grids much smaller than one unit.
+    const double tolerance = std::min(1e-9 * step, zero_threshold * std::max(1.0, step));
     for (std::size_t i = 1; i < x.size(); ++i)
-        require(std::abs((x[i] - x[i - 1]) - step) <= 1e-9 * step,
+        require(std::abs((x[i] - x[i - 1]) - step) <= tolerance,
                 "Phương pháp này cần các mốc x cách đều.");
 }
 
@@ -95,7 +99,7 @@ struct Solve {
         check_basis_size(cmd.basis.size());
         for (const auto &expression : cmd.basis)
             check_expression(expression);
-        return algorithms::fit(cmd.data, query_point(cmd.data, cmd.query), cmd.basis);
+        return algorithms::fit(cmd.data, query_point(cmd.data, cmd.query), cmd.basis, cmd.descending_powers);
     }
 
     Result operator()(const Spline &cmd) const {

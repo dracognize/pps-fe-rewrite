@@ -12,7 +12,7 @@ namespace pps::algorithms {
 [[nodiscard]] Result inverse(const Samples &data, double target, std::size_t count, InverseMethod method,
                              double tolerance);
 [[nodiscard]] Result chebyshev(double lower, double upper, std::size_t count);
-[[nodiscard]] Result fit(const Samples &data, double query, const Labels &basis);
+[[nodiscard]] Result fit(const Samples &data, double query, const Labels &basis, bool descending_powers);
 [[nodiscard]] Result spline(SplineDegree degree, const Samples &data, double query, const Matrix &boundary);
 [[nodiscard]] Result evaluate(Numbers coefficients, double query, std::optional<std::size_t> order);
 [[nodiscard]] Result factor(FactorOperation operation, Numbers coefficients, const Numbers &factor);

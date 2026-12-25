@@ -129,6 +129,11 @@ void rejected(const json& request, std::source_location location = std::source_l
 // Nonzero origin and nonunit step distinguish coefficients in x from those in normalized t.
 // Use the highest admissible term to catch incorrect central-difference indexing.
 void interpolation() {
+    const auto linear = solve({{"op", "newton_forward"}, {"nodes", {0, 1, 2, 3}},
+                               {"values", {0.1, 0.2, 0.3, 0.4}}, {"x", 1.5}});
+    const auto& rows = linear.at("tables").front().at("rows");
+    check(rows[0][3] == 0 && rows[1][3] == 0 && rows[0][4] == 0,
+          "roundoff in decimal linear data must not create higher differences");
     for (const std::string_view method :
          {"newton_forward", "newton_backward", "lagrange", "newton_equal_forward",
           "newton_equal_backward", "gauss1", "gauss2", "stirling", "bessel"}) {
@@ -193,6 +198,9 @@ void inverse() {
 void intervals() {
     const auto chebyshev = solve({{"op", "chebyshev"}, {"lower", 1}, {"upper", 5}, {"count", 3}});
     numbers(chebyshev.at("nodes"), {3 - std::sqrt(3.0), 3, 3 + std::sqrt(3.0)});
+    const auto centered = solve({{"op", "chebyshev"}, {"lower", -1}, {"upper", 1}, {"count", 3}});
+    check(centered.at("nodes").at(1) == 0 && centered.at("tables").at(0).at("rows").at(1).at(1) == 0,
+          "the middle Chebyshev node must be exactly zero in both the answer and the table");
     const auto selection = solve({{"op", "select"},
                                   {"nodes", {0, 1, 4, 8, 10}},
                                   {"values", {2, 3, 4, 5, 6}},
@@ -279,6 +287,14 @@ void polynomials() {
     const auto quotient = solve({{"op", "divide"}, {"a", {1, -2, 3}}, {"b", {-3, 2}}});
     numbers(quotient.at("coefficients"), {1.25, 1.5});
     near(quotient.at("remainder"), 4.75);
+
+    // A(x) = 0.3 (x + 0.1). The fused subtraction leaves a rounding residue.
+    const auto exact = solve({{"op", "divide"}, {"a", {0.03, 0.3}}, {"b", {0.1, 1}}});
+    check(exact.at("remainder") == 0 && exact.at("steps").back().at("text") == "R = 0",
+          "an exact division should show zero in the result and the derivation");
+    const auto tiny = solve({{"op", "divide"}, {"a", {1e-14, 3e-14}}, {"b", {0, 1}}});
+    check(tiny.at("remainder") == 1e-14 && tiny.at("coefficients").at(0) == 3e-14,
+          "division by x must preserve genuinely small coefficients");
 
     json derivative{{"op", "derivative"}, {"a", {1, -2, 3, -4}}, {"x", 2}, {"order", 2}};
     near(solve(derivative).at("value"), -42);

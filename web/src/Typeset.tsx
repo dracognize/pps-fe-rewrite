@@ -6,11 +6,11 @@ function decode(run: string, alphabet: string) {
   return Array.from(run, (char) => '0123456789+−ijknpmx'[alphabet.indexOf(char)]).join('')
 }
 const script =
-  /([₀-₉₊₋ᵢⱼₖₙₚₘₓ]+|[⁰¹²³⁴-⁹⁺⁻ⁱʲᵏⁿ]+|\bS\d+(?=\()|\b[abm]\d+\b|y\[[n0-9k−+]+\]|y_q|\^(?:\([k0-9]+\)|j|[+−-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?))/gu
+  /([₀-₉₊₋ᵢⱼₖₙₚₘₓ]+|[⁰¹²³⁴-⁹⁺⁻ⁱʲᵏⁿ]+|\bS\d+(?=\()|\b[Pw]_\d+|\b[abm]\d+\b|y\[[n0-9k−+]+\]|y_q|a_\(\d+k +\+ +r\)|\^(?:\([k0-9]+\)|j|[+−-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?))/gu
 
 // Keep mathematical identifiers and their scripts together in native MathML.
 // In the difference table Δ3 means an order, while δ₃ indexes a slope.
-const greek = /((?:Δ\d+|[Α-Ωα-ωϕ∇∑∏][₀-₉₊₋ᵢⱼₖₙₚₘₓ⁰¹²³⁴-⁹⁺⁻ⁱʲᵏⁿᵀ]*))/gu
+const greek = /((?:[Δ∇]\d+|[Α-Ωα-ωϕ∇∑∏][₀-₉₊₋ᵢⱼₖₙₚₘₓ⁰¹²³⁴-⁹⁺⁻ⁱʲᵏⁿᵀ]*))/gu
 
 function Greek({ token }: { token: string }) {
   const [letter = '', ...suffix] = Array.from(token)
@@ -22,7 +22,7 @@ function Greek({ token }: { token: string }) {
   let content = base
   if (suffix.length) {
     const sub = low.includes(suffix[0]!)
-    const value = /^Δ\d/.test(token)
+    const value = /^[Δ∇]\d/.test(token)
       ? token.slice(1)
       : suffix[0] === 'ᵀ'
         ? 'T'

@@ -76,3 +76,28 @@ Nếu dữ liệu cùng dạng với một lệnh có sẵn, dùng lại lệnh 
 - Định nghĩa thuật toán và thứ tự các bước. Với bảng tam giác, chỉ đánh dấu ô có giá trị thật. Chỉ số hàng và cột bắt đầu từ 0.
 - Đăng ký tên `op` trong `operations`. Khi đưa phép tính lên WebView, cập nhật [schema yêu cầu và điều kiện kiểm tra phản hồi](../web/src/contracts.ts) cùng [danh mục giao diện](../web/src/model.ts). TypeScript suy ra kiểu từ schema này. Bảng đăng ký C++ và schema Zod được duy trì riêng.
 - Thêm ví dụ gọi trực tiếp trong [commands.cpp](../tests/commands.cpp) và ca tích hợp tương ứng trong [regression.cpp](../tests/regression.cpp). Kiểm tra các bước trung gian cùng kết quả cuối.
+
+## Đối chiếu với PPS cũ
+
+[So sánh số liệu](../tests/compare_pps.py) dùng module Python của PPS tại commit `e518cd2`. Nếu đã biên dịch module trong `../pps/build` và có NumPy, chạy từ thư mục gốc của bản rewrite.
+
+```sh
+mise run build:cli
+PYTHONPATH=../pps/build python3 tests/compare_pps.py
+```
+
+Trong 84 phép so sánh, 24/27 phương pháp khớp PPS cũ ở tất cả các ca đã chọn. Ba phương pháp sau được kiểm tra thêm bằng công thức độc lập. Sai số cho phép là `1e-9` tương đối hoặc `1e-10` tuyệt đối. Bộ này kiểm tra số liệu, chưa đối chiếu từng câu chữ của lời giải.
+
+| Phép tính | PPS cũ | Bản rewrite và cách kiểm tra |
+| --- | --- | --- |
+| Nội suy ngược bằng lặp, y = 2x − 17 trên các mốc 10, 12, 14, 16, 18 | Với y = 5 và 18, trả x = 4 và 18,5 | x = 11 và 17,5 theo x = (y + 17)/2. Khi đổi biến ngược, cộng ht vào x₀ thay vì y₀. |
+| Spline bậc ba tự nhiên qua (0, 0), (1, 1), (2, 0) | Tại x = 0,5 và 1,75, trả 0,3125 và 0,1328125 | Kết quả là 0,6875 và 0,3671875 theo S(x) = (3t − t³)/2 với t = min(x, 2 − x). Vế phải của phương trình tại mốc trong dùng độ dốc bên phải trừ độ dốc bên trái. |
+| (1 − 2x + 3x²)(−3 + 2x) | Hệ số từ bậc thấp đến cao là `[-0.75, 2, -3.25, 1.5]` | Nhân từng hạng tử rồi cộng các hệ số cùng bậc được `[-3, 8, -13, 6]`. PPS cũ chia cho hệ số đầu của nhân tử bậc nhất ở bước cuối. |
+
+### Mốc và bảng trung gian
+
+- [Ngưỡng về 0](../core/domain/numeric.hpp) là `1e-12`. Khi khử sai số do triệt tiêu, phần dư phải nhỏ hơn cả ngưỡng này và ngưỡng nhân với độ lớn của số hạng tham chiếu. Ví dụ (0,03 + 0,3x) chia cho (0,1 + x) có dư 0. Chia (10⁻¹⁴ + 3·10⁻¹⁴x) cho x vẫn dư 10⁻¹⁴. [Kiểm thử C++](../tests/regression.cpp) so sánh chính xác các giá trị này vì sai số tuyệt đối của bộ đối chiếu lớn hơn chúng.
+- Với nội suy ngược trên nhánh giảm, chọn các mốc theo thứ tự ban đầu trước khi đảo để nội suy. Nếu nghiệm nằm ngoài khoảng cách ly, bộ giải báo lỗi và đề nghị giảm số mốc.
+- Newton lùi đặt sai phân và ô đánh dấu ở mốc cuối của từng nhóm. Horner để trống bậc đã loại. Đa thức nút bắt đầu từ w₀ = 1 và giữ đúng biến, chẳng hạn (t² − 2)(t² − 3) = t⁴ − 5t² + 6.
+- Bình phương tối thiểu hiển thị ma trận ghép với vế phải. Với mô hình tuyến tính và bậc hai, bảng xếp theo bậc giảm dần, API trả hệ số từ bậc thấp đến cao. Hệ hàm tự chọn giữ thứ tự nhập.
+- Spline hiển thị đa thức theo t = x − xᵢ và dạng khai triển theo x khi hệ số khai triển hữu hạn.

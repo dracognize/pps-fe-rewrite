@@ -1,6 +1,7 @@
 import type { Table, SolveResult } from './contracts'
 import { memo } from 'react'
 import { formatNumber } from './Plot'
+import { zeroThreshold } from './model'
 import './spline-math.css'
 
 function Scalar({ value }: { value: number }) {
@@ -53,7 +54,7 @@ export function SplineTitle() {
 }
 
 // Make each signed term a unit so line breaks never detach a sign or an exponent.
-function Polynomial({ coefficients }: { coefficients: number[] }) {
+function Polynomial({ coefficients, variable }: { coefficients: number[]; variable: 'x' | 't' }) {
   const terms = coefficients
     .map((value, power) => ({ value, power }))
     .reverse()
@@ -67,11 +68,13 @@ function Polynomial({ coefficients }: { coefficients: number[] }) {
   return terms.map(({ value, power }, i) => (
     <math key={power}>
       {i > 0 ? <mo rspace="0.24em">{value < 0 ? '−' : '+'}</mo> : value < 0 && <mo>−</mo>}
-      {(power === 0 || Math.abs(value) !== 1) && <Scalar value={Math.abs(value)} />}
-      {power === 1 && <mi>t</mi>}
+      {(power === 0 || Math.abs(Math.abs(value) - 1) >= zeroThreshold) && (
+        <Scalar value={Math.abs(value)} />
+      )}
+      {power === 1 && <mi>{variable}</mi>}
       {power > 1 && (
         <msup>
-          <mi>t</mi>
+          <mi>{variable}</mi>
           <mn>{power}</mn>
         </msup>
       )}
@@ -81,7 +84,13 @@ function Polynomial({ coefficients }: { coefficients: number[] }) {
 
 // The coefficient table is in ascending powers of t. The solver selects the
 // correct branch even at a knot shared by two inclusive intervals.
-export const SplinePieces = memo(function SplinePieces({ table }: { table: Table }) {
+export const SplinePieces = memo(function SplinePieces({
+  table,
+  expansion,
+}: {
+  table: Table
+  expansion?: number[][]
+}) {
   const selected = table.highlights[0]![0]
   return (
     <div className="spline-math">
@@ -98,6 +107,7 @@ export const SplinePieces = memo(function SplinePieces({ table }: { table: Table
       <div className="branches" role="list" aria-label="Các đa thức trên từng đoạn">
         {table.rows.map((row, i) => {
           const [lower, upper, ...coefficients] = row as [number, number, ...number[]]
+          const expanded = expansion?.[i]
           return (
             <div
               role="listitem"
@@ -113,8 +123,18 @@ export const SplinePieces = memo(function SplinePieces({ table }: { table: Table
                 <mo>)</mo>
                 <mo>=</mo>
               </math>
-              <div className="polynomial">
-                <Polynomial coefficients={coefficients} />
+              <div>
+                <div className="polynomial">
+                  <Polynomial coefficients={coefficients} variable="t" />
+                </div>
+                {!!expanded?.length && (
+                  <div className="polynomial expanded">
+                    <math>
+                      <mo>=</mo>
+                    </math>
+                    <Polynomial coefficients={expanded} variable="x" />
+                  </div>
+                )}
               </div>
               <math className="domain">
                 <Scalar value={lower} />

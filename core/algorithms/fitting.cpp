@@ -1,4 +1,5 @@
 #include "common.hpp"
+#include "domain/numeric.hpp"
 #include "domain/validation.hpp"
 #include "solvers.hpp"
 
@@ -11,7 +12,7 @@ namespace pps::algorithms {
 using Eigen::MatrixXd;
 using Eigen::VectorXd;
 
-Result fit(const Samples &data, double query, const Labels &basis) {
+Result fit(const Samples &data, double query, const Labels &basis, bool descending_powers) {
     require(basis.size() <= data.size(), "Số hàm cơ sở không được vượt quá số điểm.");
     std::vector<Function> functions;
     for (const auto &label : basis)
@@ -40,7 +41,7 @@ Result fit(const Samples &data, double query, const Labels &basis) {
     double sum{};
     for (std::size_t i = 0; i < data.size(); ++i) {
         const double prediction = predict(data.nodes[i]);
-        const double error = data.values[i] - prediction;
+        const double error = clean_residual(data.values[i] - prediction, data.values[i]);
         sum = std::fma(error, error, sum);
         residuals.rows.push_back({data.nodes[i], data.values[i], prediction, error, error * error});
     }
@@ -63,7 +64,7 @@ Result fit(const Samples &data, double query, const Labels &basis) {
     Labels labels = basis;
     MatrixXd shown = design;
     VectorXd solution = weights;
-    if (basis == Labels{"1", "x"} || basis == Labels{"1", "x", "x^2"}) {
+    if (descending_powers) {
         std::ranges::reverse(labels);
         shown = design.rowwise().reverse();
         solution.reverseInPlace();
@@ -73,27 +74,38 @@ Result fit(const Samples &data, double query, const Labels &basis) {
     result.tables.push_back(std::move(phi));
     auto normal = augmented(shown.transpose() * shown, shown.transpose() * observations, "M | Φᵀy", labels);
     normal.columns.back() = "Φᵀy";
+    std::string projection;
+    for (const auto &row : normal.rows) {
+        if (!projection.empty())
+            projection += ", ";
+        projection += fmt(row.back());
+    }
     result.tables.push_back(std::move(normal));
     Table coefficients{
         "Coefficient matrix", labels, {Numbers(solution.data(), solution.data() + solution.size())}};
     result.tables.push_back(std::move(coefficients));
     std::string function;
     for (std::size_t j = 0; j < labels.size(); ++j) {
-        if (j)
+        if (solution[j] == 0)
+            continue;
+        if (!function.empty())
             function += solution[j] < 0 ? " − " : " + ";
-        function += fmt(j ? std::abs(solution[j]) : solution[j]);
+        function += fmt(function.empty() ? solution[j] : std::abs(solution[j]));
         if (labels[j] != "1")
             function += " · (" + labels[j] + ")";
     }
+    if (function.empty())
+        function = "0";
     result.steps = {
         {"Design matrix Φ", "Φᵢⱼ = φⱼ(xᵢ). Mỗi hàng ứng với một điểm dữ liệu.", 1},
-        {"Matrix M = Φᵀ * Φ", "Mᵢⱼ = Σₖ φᵢ(xₖ) φⱼ(xₖ). Cột cuối là Matrix Φᵀ * y với bᵢ = Σₖ φᵢ(xₖ)yₖ.", 2},
-        {"Coefficient matrix", "Mα = Φᵀy. Dùng phân rã QR trên Φ để giải bài toán bình phương tối thiểu.",
+        {"Matrix M = Φᵀ * Φ", "Mᵢⱼ = Σₖ φᵢ(xₖ) φⱼ(xₖ). Cột cuối là Φᵀy.", 2},
+        {"Matrix Φᵀ * y", "bᵢ = Σₖ φᵢ(xₖ)yₖ\nΦᵀy = [" + projection + "]ᵀ"},
+        {"Coefficient matrix", "Mα = Φᵀy ⟹ α = (ΦᵀΦ)⁻¹Φᵀy. Tính α bằng phân rã QR trên Φ.",
          3},
         {"Approximation function F(x)", "F(x) = " + function},
         {"Calculate error", "eᵢ = yᵢ − F(xᵢ)", 0},
-        {"Error", "SSE = Σ eᵢ² = " + fmt(sum) + ", MSE = SSE/n = " + fmt(*result.mse) +
-                      ", RMSE = √MSE = " + fmt(*result.rmse)},
+        {"Error", "SSE = Σ eᵢ² = " + fmt(sum) + "\nMSE = SSE/" + std::to_string(data.size()) +
+                      " = " + fmt(*result.mse) + "\nRMSE = √MSE = " + fmt(*result.rmse)},
         {"Thay giá trị", "F(" + fmt(query) + ") = " + fmt(*result.value)}};
     return result;
 }

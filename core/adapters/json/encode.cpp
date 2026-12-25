@@ -30,12 +30,16 @@ Json encode(const Result &result) {
         response["coefficients"] = result.coefficients;
     if (!result.curve.empty())
         response["curve"] = result.curve;
+    if (!result.spline_expansion.empty())
+        response["splineExpansion"] = result.spline_expansion;
     auto &tables = response["tables"] = Json::array();
     for (const auto &table : result.tables) {
         auto &item = tables.emplace_back(Json::object());
         item["title"] = table.title;
         item["columns"] = table.columns;
         item["highlightLabel"] = table.highlight_label;
+        if (table.backward_differences)
+            item["backwardDifferences"] = true;
         item["highlights"] = table.highlights;
         auto &rows = item["rows"] = table.rows;
         for (auto &row : rows)

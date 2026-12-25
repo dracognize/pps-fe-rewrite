@@ -33,6 +33,33 @@ for (const op of operations) test(op.id, () => {
   const request = makeRequest(sampleDraft(op.id))
   checkSolution(readResponse(request, solve(request)))
 })
+test('Newton backward aligns each difference with its last node and moves the highlights', () => {
+  const request = {op:'newton_backward', nodes:[0,2,5], values:[1,5,26], x:3}
+  const {tables} = readResponse(request, solve(request))
+  assert.deepEqual(tables[0].rows, [[0,1,null,null],[2,5,2,null],[5,26,7,1]])
+  assert.deepEqual(tables[0].highlights, [[2,1],[2,2],[2,3]])
+})
+test('the grid tolerance handles rounding at an endpoint without accepting a smaller grid', () => {
+  const draft = sampleDraft('spline_linear')
+  draft.points = [['0', '0'], ['0.3', '1']]
+  draft.x = String(0.1 + 0.2)
+  assert.equal(makeRequest(draft).x, 0.3)
+  draft.points = [['0','0'], ['1e-14','1']]
+  draft.x = '2e-14'
+  assert.throws(() => makeRequest(draft), /Chọn x/)
+})
+test('Horner shows the starting coefficients and a separate remainder for each division', () => {
+  const request = {op:'derivative', a:[1,-2,3,-4], x:2, order:2}
+  const result = readResponse(request, solve(request))
+  const history = result.tables[0]
+  assert.deepEqual(history.rows[0], [0,-4,3,-2,1,null])
+  assert.deepEqual(history.rows[1], [1,null,-4,-5,-12,-23])
+  const zero = {...request, a:[0,0,1], x:0}
+  assert.deepEqual(readResponse(zero, solve(zero)).tables[0].rows[1], [1,null,1,0,0])
+  assert.equal(history.columns.at(-1), 'R')
+  assert.deepEqual(history.highlights.map(([i,j]) => history.rows[i][j]), [-23,-38,-21])
+  assert.equal(result.value, -42)
+})
 test('Newton derives coefficients from the difference table in the selected direction', () => {
   for (const [op, order] of [['newton_forward', [0, 2, 5]], ['newton_backward', [5, 2, 0]]]) {
     const result = solve({op, nodes:[0,2,5], values:[1,5,26], x:3}).result
@@ -114,6 +141,12 @@ for (const [op, degree] of [['spline_linear', 1], ['spline_quadratic', 2], ['spl
       assert.deepEqual(highlights, columns.map((_, col) => [branch, col]))
       for (const [i, row] of rows.entries()) {
         assert.deepEqual(row.slice(0,2), nodes.slice(i,i+2))
+        const expanded = result.splineExpansion[i]
+        assert.equal(expanded.length, degree + 1)
+        for (const x of [nodes[i], (nodes[i] + nodes[i+1])/2, nodes[i+1]]) {
+          const global = expanded.reduceRight((y,c) => y*x+c, 0)
+          assert.ok(Math.abs(global - at(row, x)) < 1e-10)
+        }
         assert.ok(Math.abs(at(row, nodes[i]) - values[i]) < 1e-10)
         assert.ok(Math.abs(at(row, nodes[i+1]) - values[i+1]) < 1e-10)
       }
@@ -147,7 +180,12 @@ test('pasting a shorter table replaces the sample, pasting one column patches it
   assert.deepEqual(pasteGrid(rows, '5\n8', 0, 1), [['1','5'],['2','8'],['3','4']])
 })
 test('node polynomial keeps the selected variable throughout the derivation', () => {
-  const result = solve({op:'node_polynomial',nodes:[2,3],variable:'t',power:2}).result
+  const request = {op:'node_polynomial',nodes:[2,3],variable:'t',power:2}
+  const reply = solve(request)
+  const result = reply.result
+  const table = readResponse(request, reply).tables[0]
+  assert.deepEqual(table.columns, ['i','Mốc t','t^4','t^2','t^0'])
+  assert.deepEqual(table.rows, [[null,null,null,null,1],[0,2,null,1,-2],[1,3,1,-5,6]])
   assert.deepEqual(result.tables[0].columns.slice(1), ['t^0','t^2','t^4'])
   assert.match(result.steps.at(-1).text, /t\^4/)
 })

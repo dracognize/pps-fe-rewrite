@@ -52,6 +52,8 @@ void validate_result(const Result &result) {
     if (result.intervals)
         check_pairs(*result.intervals);
     check_pairs(result.curve);
+    for (const auto &piece : result.spline_expansion)
+        check_values(piece);
 
     for (const auto &step : result.steps)
         if (step.table && *step.table >= result.tables.size())
