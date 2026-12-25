@@ -1,6 +1,41 @@
-[tasks.setup]
-description = "Kiểm tra môi trường và cài phụ thuộc frontend"
-depends = ["check", "web:install"]
+[env]
+CMAKE_BUILD_PARALLEL_LEVEL = '{{env.CMAKE_BUILD_PARALLEL_LEVEL | default(value="3")}}'
+
+[tasks."check:cmake"]
+description = "Hiển thị phiên bản CMake"
+run = "cmake --version"
+
+[tasks."check:ninja"]
+description = "Kiểm tra Ninja"
+run = "ninja --version"
+
+[tasks."check:gcc"]
+description = "Kiểm tra GCC, G++ và std::format với C++23"
+depends = ["check:cmake", "check:ninja"]
+run = [
+  "gcc --version",
+  "cmake -S cmake/toolchain -B build-check-gcc -G Ninja -DCMAKE_CXX_COMPILER=g++",
+]
+
+[tasks."check:toolchain"]
+description = "Kiểm tra C++23, Ninja và CMake với trình biên dịch mặc định"
+depends = ["check:ninja", "check:cmake"]
+run = "cmake -S cmake/toolchain -B build-toolchain -G Ninja"
+
+[tasks."check:desktop"]
+description = "Kiểm tra các thư viện của Saucer trên Linux"
+run = "cmake -P cmake/CheckDesktop.cmake"
+
+[tasks."check:web"]
+description = "Kiểm tra Node.js và npm"
+run = [
+  '''node -e "const [m,n]=process.versions.node.split('.').map(Number); console.log(process.version); if (!(m>=24 || (m===22 && n>=13))) process.exit(1)"''',
+  "npm --version",
+]
+
+[tasks.check]
+description = "Kiểm tra môi trường build PPS"
+depends = ["check:toolchain", "check:desktop", "check:web"]
 
 [tasks."web:install"]
 description = "Cài phụ thuộc khi package.json hoặc lockfile thay đổi"
@@ -9,57 +44,62 @@ sources = ["web/package.json", "web/package-lock.json"]
 outputs = ["web/node_modules/.package-lock.json"]
 run = "npm ci --prefix web"
 
+[tasks.setup]
+description = "Kiểm tra môi trường và cài phụ thuộc frontend"
+depends = ["check", "web:install"]
+
 [tasks.configure]
 description = "Cấu hình CMake cho desktop và liên kết compile_commands.json"
 depends = ["check:cmake", "check:ninja", "check:desktop", "check:web"]
-sources = ["CMakeLists.txt", "cmake/Dependencies.cmake", "core/CMakeLists.txt", "tests/CMakeLists.txt"]
+sources = [
+  "CMakeLists.txt",
+  "cmake/Dependencies.cmake",
+  "cmake/LinkCommands.cmake",
+  "core/CMakeLists.txt",
+  "tests/CMakeLists.txt",
+]
 outputs = ["build/build.ninja", "build/compile_commands.json", "compile_commands.json"]
-run = '''
-set -eu
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DPPS_DESKTOP=ON -DPPS_ENGINE_ONLY=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-if [ ! -e compile_commands.json ] && [ ! -L compile_commands.json ]; then
-  ln -s build/compile_commands.json compile_commands.json
-fi
-'''
-
-[tasks.build]
-description = "Build ứng dụng desktop và CLI"
-depends = ["configure", "web:install"]
-run = 'cmake --build build -j "${CMAKE_BUILD_PARALLEL_LEVEL:-3}" --target pps pps-cli'
-
-[tasks.run]
-description = "Build và mở ứng dụng PPS"
-depends = ["build"]
-run = "./build/pps"
-
-[tasks."build:cli"]
-description = "Build CLI độc lập với Saucer và Node.js"
-depends = ["check:cmake", "check:ninja"]
-run = '''
-set -eu
-cmake -S . -B build-cli -G Ninja -DPPS_DESKTOP=OFF -DBUILD_TESTING=ON
-cmake --build build-cli -j "${CMAKE_BUILD_PARALLEL_LEVEL:-3}" --target pps-cli
-'''
+run = [
+  "cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPPS_DESKTOP=ON -DPPS_ENGINE_ONLY=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+  "cmake -P cmake/LinkCommands.cmake",
+]
 
 [tasks."build:engine"]
 description = "Build riêng thư viện C++ với Eigen"
 depends = ["check:cmake", "check:ninja"]
-run = '''
-set -eu
-cmake -S . -B build-engine -G Ninja -DPPS_ENGINE_ONLY=ON
-cmake --build build-engine -j "${CMAKE_BUILD_PARALLEL_LEVEL:-3}" --target pps_engine
-'''
+run = [
+  'cmake -S . -B build-engine -G Ninja -DPPS_ENGINE_ONLY=ON',
+  'cmake --build build-engine --target pps_engine',
+]
 
-[tasks.dev]
-description = "Chạy Vite với CLI C++ cục bộ"
-depends = ["web:install", "build:cli"]
-run = 'PPS_CLI="${PPS_CLI:-$PWD/build-cli/pps-cli}" npm run dev --prefix web'
+[tasks."build:cli"]
+description = "Build CLI độc lập với Saucer và Node.js"
+depends = ["check:cmake", "check:ninja"]
+run = [
+  'cmake -S . -B build-cli -G Ninja -DPPS_DESKTOP=OFF -DBUILD_TESTING=ON',
+  'cmake --build build-cli --target pps-cli',
+]
 
 [tasks."build:web"]
 description = "Kiểm tra kiểu và build frontend vào web/dist"
 depends = ["web:install"]
 run = "npm run build --prefix web"
+
+[tasks.build]
+description = "Build ứng dụng desktop và CLI"
+depends = ["configure", "web:install"]
+run = "cmake --build build --target pps pps-cli"
+
+[tasks.launch]
+description = "Build và mở ứng dụng PPS"
+depends = ["build"]
+run = "cmake -P cmake/Launch.cmake"
+
+[tasks.dev]
+description = "Chạy Vite với CLI C++ cục bộ"
+depends = ["web:install", "build:cli"]
+env.PPS_CLI = '{{env.PPS_CLI | default(value="../build-cli/pps-cli")}}'
+run = 'npm run dev --prefix web'
 
 [tasks.typecheck]
 description = "Kiểm tra kiểu TypeScript"
@@ -84,91 +124,30 @@ run = "npm run format:check --prefix web"
 [tasks."test:cpp"]
 description = "Build bộ kiểm thử C++ và chạy CTest"
 depends = ["build:cli"]
-run = '''
-set -eu
-cmake --build build-cli -j "${CMAKE_BUILD_PARALLEL_LEVEL:-3}" \
-  --target pps_commands pps_regression
-ctest --test-dir build-cli --output-on-failure
-'''
+run = [
+  'cmake --build build-cli --target pps_commands pps_regression',
+  'ctest --test-dir build-cli --output-on-failure',
+]
 
 [tasks."test:web"]
 description = "Kiểm tra frontend với CLI C++"
 depends = ["web:install", "build:cli"]
-run = 'PPS_CLI="${PPS_CLI:-$PWD/build-cli/pps-cli}" npm test --prefix web'
+env.PPS_CLI = '{{env.PPS_CLI | default(value="../build-cli/pps-cli")}}'
+run = 'npm test --prefix web'
+
+[tasks."test:smoke"]
+description = "Kiểm tra cửa sổ Saucer trong phiên đồ họa"
+depends = ["build"]
+run = "cmake -DSMOKE=ON -P cmake/Launch.cmake"
 
 [tasks.test]
 description = "Chạy kiểm thử C++ và frontend"
 depends = ["test:cpp", "test:web"]
 
-[tasks."test:smoke"]
-description = "Kiểm tra cửa sổ Saucer trong phiên đồ họa"
-depends = ["build"]
-run = "timeout 20 ./build/pps --smoke-test"
+[tasks.clean]
+description = "Xóa tệp và thư mục build* chưa được Git theo dõi ở gốc dự án"
+run = "cmake -P cmake/Clean.cmake"
 
-[tasks."check:gcc"]
-description = "Kiểm tra GCC, G++ và std::format với C++23"
-run = '''
-set -eu
-for tool in gcc g++; do
-  command -v "$tool" >/dev/null || { echo "Thiếu $tool trong PATH" >&2; exit 1; }
-  echo "$tool $("$tool" -dumpfullversion)"
-done
-g++ -std=c++23 -x c++ -o /dev/null - <<'CPP'
-#include <format>
-int main() { return std::format("{}", 23).empty(); }
-CPP
-'''
-
-[tasks."check:ninja"]
-description = "Kiểm tra Ninja"
-run = '''
-command -v ninja >/dev/null || { echo "Thiếu ninja trong PATH" >&2; exit 1; }
-ninja --version
-'''
-
-[tasks."check:cmake"]
-description = "Kiểm tra CMake 3.31 trở lên"
-run = '''
-command -v cmake >/dev/null || { echo "Thiếu cmake trong PATH" >&2; exit 1; }
-cmake --version | awk -F '[ .]' '
-  NR == 1 { print; ok = $3 > 3 || ($3 == 3 && $4 >= 31) }
-  END { if (!ok) { print "Cần CMake >= 3.31" > "/dev/stderr"; exit 1 } }
-'
-'''
-
-[tasks."check:toolchain"]
-description = "Kiểm tra C++23, Ninja và CMake"
-depends = ["check:gcc", "check:ninja", "check:cmake"]
-
-[tasks."check:desktop"]
-description = "Kiểm tra các thư viện Linux của Saucer qua pkg-config"
-run = '''
-set -eu
-command -v pkg-config >/dev/null || { echo "Thiếu pkg-config" >&2; exit 1; }
-pkg-config --print-errors --exists 'gtk4 >= 4.12' libadwaita-1 \
-  json-glib-1.0 webkitgtk-6.0
-for lib in gtk4 libadwaita-1 json-glib-1.0 webkitgtk-6.0; do
-  echo "$lib $(pkg-config --modversion "$lib")"
-done
-'''
-
-[tasks."check:web"]
-description = "Kiểm tra Node.js và npm"
-run = '''
-set -eu
-command -v node >/dev/null || { echo "Thiếu node trong PATH" >&2; exit 1; }
-command -v npm >/dev/null || { echo "Thiếu npm trong PATH" >&2; exit 1; }
-node -e '
-  const [major, minor] = process.versions.node.split(".").map(Number)
-  console.log("Node.js", process.version)
-  if (!(major >= 24 || (major === 22 && minor >= 13))) {
-    console.error("Cần Node.js 22.13+ thuộc nhánh 22 hoặc Node.js >= 24")
-    process.exit(1)
-  }
-'
-npm --version
-'''
-
-[tasks.check]
-description = "Kiểm tra môi trường build PPS trên Linux"
-depends = ["check:toolchain", "check:desktop", "check:web"]
+[tasks.fresh]
+description = "Xóa mọi tệp và thư mục Git bỏ qua, kể cả .env và cấu hình cá nhân"
+run = "git clean -ffdX"
