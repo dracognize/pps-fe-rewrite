@@ -7,7 +7,7 @@
 
 namespace pps::wire {
 
-[[nodiscard]] Command decode(const nlohmann::json &request);
-[[nodiscard]] nlohmann::json encode(const Result &result);
+	[[nodiscard]] Command		 decode(const nlohmann::json &request);
+	[[nodiscard]] nlohmann::json encode(const Result &result);
 
 } // namespace pps::wire
